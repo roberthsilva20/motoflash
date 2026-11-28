@@ -168,7 +168,8 @@ async function marcarEntregue(idPedido){
   const confirmar = confirm("Confirma que já ENTREGOU esse pedido?");
   if(!confirmar) return;
   await db.collection("pedidos").doc(idPedido).update({
-    status: "entregue"
+    status: "entregue",
+    motoboyNome: nomeMotoboy
   })
   alert("PEDIDO MARCADO COMO ENTREGUE!!!");
 }
