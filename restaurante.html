@@ -53,6 +53,7 @@
   <div class="abas">
     <button class="aba-btn ativo" onclick="trocarAba('novos')">📥 Pedidos Novos</button>
     <button class="aba-btn" onclick="trocarAba('aceitos')">✅ Pedidos Aceitos</button>
+    <button class="aba-btn" onclick="trocarAba('entregues')">🚚 Pedidos Entregues</button>
   </div>
 
   <div id="areaNovos">
@@ -68,6 +69,15 @@
     <div class="card">
       <h2>✅ Pedidos já aceitos por motoboy</h2>
       <div id="listaAceitos">
+        <p>Carregando...</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="areaEntregues" class="oculto">
+    <div class="card">
+      <h2>🚚 Pedidos já entregues!</h2>
+      <div id="listaEntregues">
         <p>Carregando...</p>
       </div>
     </div>
@@ -104,6 +114,7 @@
       nomeRestaurante = user.displayName || user.email;
       carregarPedidosNovos();
       carregarPedidosAceitos();
+      carregarPedidosEntregues();
     })
 
     function sairConta(){
@@ -158,10 +169,13 @@
       event.target.classList.add("ativo");
       document.getElementById("areaNovos").classList.add("oculto");
       document.getElementById("areaAceitos").classList.add("oculto");
+      document.getElementById("areaEntregues").classList.add("oculto");
       if(nomeAba === "novos"){
         document.getElementById("areaNovos").classList.remove("oculto");
-      }else{
+      }else if(nomeAba === "aceitos"){
         document.getElementById("areaAceitos").classList.remove("oculto");
+      }else if(nomeAba === "entregues"){
+        document.getElementById("areaEntregues").classList.remove("oculto");
       }
     }
 
@@ -205,7 +219,31 @@
             <div class="pedido">
               <p><strong>Endereço para entrega:</strong> ${p.endereco}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
-              <p><strong>Motoboy que aceitou:</strong> ${p.motoboyNome}</p>
+              <p><strong>Motoboy que aceitou:</strong> ${p.motoboyNome || p.idMotoboy}</p>
+            </div>
+          `;
+        })
+      })
+    }
+
+    function carregarPedidosEntregues(){
+      const lista = document.getElementById("listaEntregues");
+      db.collection("pedidos")
+      .where("idRestaurante","==",idRestauranteLogado)
+      .where("status","==","entregue")
+      .onSnapshot(snapshot=>{
+        lista.innerHTML = "";
+        if(snapshot.empty){
+          lista.innerHTML = "<p class='semdado'>Ainda não tem nenhum pedido entregue!</p>";
+        }
+        snapshot.forEach(doc=>{
+          const p = doc.data();
+          lista.innerHTML += `
+            <div class="pedido">
+              <p>✅ <strong>ENTREGUE!</strong></p>
+              <p><strong>Endereço para entrega:</strong> ${p.endereco}</p>
+              <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
+              <p><strong>Motoboy que fez a entrega:</strong> ${p.motoboyNome || p.idMotoboy}</p>
             </div>
           `;
         })
