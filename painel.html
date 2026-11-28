@@ -73,16 +73,26 @@
     let quantidadeAnteriorPedidos = 0;
     const chaveVapid = "BKHK_NSX_ij-TYhtNquJj1qKzR-YbCrjLJfeZI4EcXzUrt-V5B-vljPj_mV_hXcNEMShkj1LBifMDD26GWZDtik";
 
+    // ✅ AQUI A CORREÇÃO IMPORTANTE: REGISTRAR O SERVICE WORKER MANUALMENTE COM O CAMINHO CORRETO
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          const reg = await navigator.serviceWorker.register('/motoflash/firebase-messaging-sw.js');
+          messaging.useServiceWorker(reg);
+        } catch (err) {
+          console.log("Erro ao registrar SW: ", err);
+        }
+      })
+    }
+
     function valorSeguro(valor){
       const v = Number(valor || 0);
-      return v.toFixed(2).replace(".",",");
+      return v.toFixed(2).replace(".", ",");
     }
 
     function tocarSomAviso(){
       const som = document.getElementById("somAviso");
-      som.play().catch(erro=>{
-        console.log("Precisa clicar na tela primeiro para habilitar o som!");
-      });
+      som.play().catch(e => console.log("Som bloqueado: ", e));
     }
 
     async function pedirPermissaoNotificacao(){
@@ -91,13 +101,13 @@
         const permissao = await Notification.requestPermission();
         if(permissao === "granted"){
           const token = await messaging.getToken({vapidKey: chaveVapid});
-          console.log("SEU TOKEN FCM: ", token);
+          console.log("TOKEN FCM: ", token);
           await db.collection("usuarios").doc(auth.currentUser.uid).set({
             fcmToken: token
           }, {merge:true});
           texto.innerText = "✅ Notificações habilitadas! Token: " + token.substring(0,20) + "...";
         }else{
-          texto.innerText = "❌ Permissão negada pelo usuário!";
+          texto.innerText = "❌ Permissão negada!";
         }
       }catch(erro){
         texto.innerText = "⚠️ ERRO: " + erro.message;
@@ -110,7 +120,7 @@
     auth.onAuthStateChanged(async (user)=>{
       if(!user){
         alert("Você precisa fazer login primeiro!");
-        window.location.href = "index.html";
+        window.location.href = "/motoflash/index.html";
         return;
       }
       usuarioMotoboyId = user.uid;
@@ -120,11 +130,9 @@
 
     function carregarPedidosDisponiveis(){
       const lista = document.getElementById("listaDisponiveis");
-      db.collection("pedidos")
-      .where("status","==","confirmado")
-      .onSnapshot(snapshot=>{
+      db.collection("pedidos").where("status","==","confirmado").onSnapshot(snapshot=>{
         const qtdAtual = snapshot.size;
-        if(qtdAtual > quantidadeAnteriorPedidos && quantidadeAnteriorPedidos !== 0){
+        if(qtdAtual > quantidadeAnteriorPedidos && quantidadeAnteriorPedidos !==0){
           tocarSomAviso();
         }
         quantidadeAnteriorPedidos = qtdAtual;
@@ -163,9 +171,7 @@
       const lista = document.getElementById("listaMeusPedidos");
       let valorTotal = 0;
       let qtdCorridas = 0;
-      db.collection("pedidos")
-      .where("motoboyId","==",usuarioMotoboyId)
-      .onSnapshot(snapshot=>{
+      db.collection("pedidos").where("motoboyId","==",usuarioMotoboyId).onSnapshot(snapshot=>{
         lista.innerHTML = "";
         if(snapshot.empty){
           lista.innerHTML = "<p class='sempedido'>Ainda não aceitou nenhuma corrida!</p>";
