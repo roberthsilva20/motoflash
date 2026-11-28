@@ -127,7 +127,9 @@ function carregarTudo(){
       const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
       <div class="pedido">
-        <p><strong>Endereço:</strong> ${p.endereco}</p>
+        <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
+        <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
+        <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
         <p><strong>Valor que você recebe:</strong> R$ ${valorMotoboy.toFixed(2).replace(".",",")}</p>
         <button class="btnAceitar" onclick="aceitarPedido('${doc.id}')">✅ ACEITAR PEDIDO</button>
       </div>
@@ -144,7 +146,9 @@ function carregarTudo(){
       const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
       <div class="pedido">
-        <p><strong>Endereço:</strong> ${p.endereco}</p>
+        <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
+        <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
+        <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
         <p><strong>Valor a receber:</strong> R$ ${valorMotoboy.toFixed(2).replace(".",",")}</p>
         <button class="btnEntregue" onclick="marcarEntregue('${doc.id}')">✅ MARCAR COMO ENTREGUE</button>
       </div>
@@ -161,7 +165,9 @@ function carregarTudo(){
       const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
       <div class="pedido">
-        <p><strong>Endereço:</strong> ${p.endereco}</p>
+        <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
+        <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
+        <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
         <p><strong>Valor a receber:</strong> R$ ${valorMotoboy.toFixed(2).replace(".",",")}</p>
       </div>
       `;
