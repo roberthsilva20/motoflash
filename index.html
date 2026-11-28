@@ -46,11 +46,15 @@
       <input type="text" id="nome-cadastro" placeholder="Seu nome completo">
       <input type="email" id="email-cadastro" placeholder="Seu e-mail">
       <input type="password" id="senha-cadastro" placeholder="Crie uma senha (mínimo 6 dígitos)">
-      <select id="tipo-cadastro">
+      <select id="tipo-cadastro" onchange="mostrarCamposRestaurante()">
         <option value="">Você é...</option>
         <option value="restaurante">🍽️ Restaurante</option>
         <option value="motoboy">🏍️ Motoboy</option>
       </select>
+      <div id="campos-restaurante" class="oculto">
+        <input type="text" id="nome-restaurante" placeholder="Nome do seu restaurante">
+        <input type="text" id="endereco-restaurante" placeholder="Endereço completo do restaurante">
+      </div>
       <button class="entrar" id="btn-cadastrar" onclick="fazerCadastro()">Criar Conta</button>
       <div id="msg-cadastro" class="mensagem"></div>
     </div>
@@ -69,6 +73,11 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
+
+    function mostrarCamposRestaurante(){
+      const valorSelecionado = document.getElementById("tipo-cadastro").value;
+      document.getElementById("campos-restaurante").classList.toggle("oculto", valorSelecionado !== "restaurante");
+    }
 
     function mostrarAba(nome) {
       document.getElementById('area-login').classList.toggle('oculto', nome !== 'login');
@@ -138,6 +147,8 @@
       const email = document.getElementById('email-cadastro').value.trim();
       const senha = document.getElementById('senha-cadastro').value;
       const tipo = document.getElementById('tipo-cadastro').value;
+      const nomeRest = document.getElementById("nome-restaurante").value.trim();
+      const endRest = document.getElementById("endereco-restaurante").value.trim();
       const msgId = 'msg-cadastro';
 
       if (!nome || !email || !senha || !tipo) {
@@ -146,6 +157,10 @@
       }
       if (senha.length < 6) {
         mostrarMensagem(msgId, '⚠️ Senha precisa de pelo menos 6 dígitos', 'erro');
+        return;
+      }
+      if(tipo === "restaurante" && (!nomeRest || !endRest)){
+        mostrarMensagem(msgId, '⚠️ Restaurante deve preencher nome e endereço completo!', 'erro');
         return;
       }
 
@@ -160,6 +175,8 @@
           nome: nome,
           email: email,
           tipo: tipo,
+          nomeRestaurante: (tipo === "restaurante") ? nomeRest : "",
+          enderecoRestaurante: (tipo === "restaurante") ? endRest : "",
           dataCadastro: firebase.firestore.FieldValue.serverTimestamp(),
           ativo: true
         });
