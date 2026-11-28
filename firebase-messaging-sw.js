@@ -17,7 +17,6 @@ messaging.onBackgroundMessage((payload) => {
   const titulo = payload.notification?.title || "🚨 NOVO PEDIDO MOTOFASH!";
   const corpo = payload.notification?.body || "Vai lá ver os pedidos disponíveis!";
   self.registration.showNotification(titulo, {
-    body: corpo,
-    icon: "https://roberthsilva20.github.io/motoflash/icon.png"
+    body: corpo
   });
 });
