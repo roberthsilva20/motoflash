@@ -24,11 +24,13 @@
     <h2>📋 Pedidos disponíveis para aceitar</h2>
     <div id="listaPedidosDisponiveis"></div>
 
-    <h2>💰 Meus ganhos a receber</h2>
+    <h2>💰 Meus ganhos a receber (já descontado a taxa da Motoflash)</h2>
     <div id="meusGanhos"></div>
   </div>
 
 <script>
+const TAXA_DA_EMPRESA = 0.20; // <<<<<<<<< IGUALE ESSE VALOR AO DO ARQUIVO admin.html !!!
+
 const firebaseConfig = {
   apiKey: "AIzaSyBD9qiDcnYQJDGn850KUkMpiBatuP0DWT8",
   authDomain: "motoflash-b1396.firebaseapp.com",
@@ -58,10 +60,11 @@ function carregarTudo(){
     let htmlDisp = "";
     snap.forEach(doc=>{
       const p = doc.data();
+      const valorMotoboy = Number(p.valorTotal) - (Number(p.valorTotal)*TAXA_DA_EMPRESA);
       htmlDisp += `
       <div class="pedido">
         <p>Endereço: ${p.endereco}</p>
-        <p>Valor: R$ ${p.valorTotal}</p>
+        <p>Valor que VOCÊ VAI RECEBER: R$ ${valorMotoboy.toFixed(2)}</p>
         <button class="aceitar" onclick="aceitarPedido('${doc.id}')">✅ ACEITAR PEDIDO</button>
       </div>
       `;
@@ -73,7 +76,9 @@ function carregarTudo(){
   db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").onSnapshot(snap=>{
     let total = 0;
     snap.forEach(doc=>{
-      total += Number(doc.data().valorTotal);
+      const dados = doc.data();
+      const valorMotoboy = Number(dados.valorTotal) - (Number(dados.valorTotal)*TAXA_DA_EMPRESA);
+      total += valorMotoboy;
     })
     document.getElementById("meusGanhos").innerHTML = `<h3>Total a receber: R$ ${total.toFixed(2)}</h3>`;
   })
@@ -84,7 +89,7 @@ async function aceitarPedido(idPedido){
     status: "aceito",
     idMotoboy: uidMotoboyLogado
   })
-  alert("PEDIDO ACEITO! Agora o dono já consegue te ver na lista de saldo!");
+  alert("PEDIDO ACEITO!");
 }
 </script>
 </body>
