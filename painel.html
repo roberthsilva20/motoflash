@@ -86,16 +86,22 @@
     }
 
     async function pedirPermissaoNotificacao(){
-      const permissao = await Notification.requestPermission();
-      if(permissao === "granted"){
-        const token = await messaging.getToken({vapidKey: chaveVapid});
-        console.log("SEU TOKEN FCM: ", token);
-        await db.collection("usuarios").doc(auth.currentUser.uid).set({
-          fcmToken: token
-        }, {merge:true});
-        document.getElementById("textoPermissao").innerText = "✅ Notificações habilitadas!";
-      }else{
-        document.getElementById("textoPermissao").innerText = "❌ Permissão negada!";
+      const texto = document.getElementById("textoPermissao");
+      try{
+        const permissao = await Notification.requestPermission();
+        if(permissao === "granted"){
+          const token = await messaging.getToken({vapidKey: chaveVapid});
+          console.log("SEU TOKEN FCM: ", token);
+          await db.collection("usuarios").doc(auth.currentUser.uid).set({
+            fcmToken: token
+          }, {merge:true});
+          texto.innerText = "✅ Notificações habilitadas! Token: " + token.substring(0,20) + "...";
+        }else{
+          texto.innerText = "❌ Permissão negada pelo usuário!";
+        }
+      }catch(erro){
+        texto.innerText = "⚠️ ERRO: " + erro.message;
+        console.log(erro);
       }
     }
 
