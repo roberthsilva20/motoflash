@@ -7,6 +7,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
     body { background:#f4f4f4; padding:15px; }
@@ -31,6 +32,12 @@
   </div>
 
   <div class="card">
+    <h2>🔔 Notificações Push</h2>
+    <button id="botaoPermissaoNotificacao">HABILITAR NOTIFICAÇÕES</button>
+    <p id="textoPermissao"></p>
+  </div>
+
+  <div class="card">
     <h2>📋 Pedidos Disponíveis para Aceitar</h2>
     <div id="listaDisponiveis">
       <p>Carregando...</p>
@@ -43,6 +50,10 @@
       <p>Carregando...</p>
     </div>
   </div>
+
+  <audio id="somAviso" preload="auto">
+    <source src="https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3" type="audio/mpeg">
+  
 
 <script>
     const firebaseConfig = {
@@ -57,12 +68,37 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
+    const messaging = firebase.messaging();
     let usuarioMotoboyId = "";
+    let quantidadeAnteriorPedidos = 0;
 
     function valorSeguro(valor){
       const v = Number(valor || 0);
       return v.toFixed(2).replace(".",",");
     }
+
+    function tocarSomAviso(){
+      const som = document.getElementById("somAviso");
+      som.play().catch(erro=>{
+        console.log("Precisa clicar na tela primeiro para habilitar o som!");
+      });
+    }
+
+    async function pedirPermissaoNotificacao(){
+      const permissao = await Notification.requestPermission();
+      if(permissao === "granted"){
+        const token = await messaging.getToken({vapidKey: "COLE AQUI A CHAVE VAPID QUE VOCÊ VAI PEGAR NO FIREBASE -> Configurações do Projeto -> Cloud Messaging -> Certificados da Web Push"});
+        console.log("SEU TOKEN FCM: ", token);
+        await db.collection("usuarios").doc(auth.currentUser.uid).set({
+          fcmToken: token
+        }, {merge:true});
+        document.getElementById("textoPermissao").innerText = "✅ Notificações habilitadas!";
+      }else{
+        document.getElementById("textoPermissao").innerText = "❌ Permissão negada!";
+      }
+    }
+
+    document.getElementById("botaoPermissaoNotificacao").addEventListener("click", pedirPermissaoNotificacao);
 
     auth.onAuthStateChanged(async (user)=>{
       if(!user){
@@ -80,6 +116,11 @@
       db.collection("pedidos")
       .where("status","==","confirmado")
       .onSnapshot(snapshot=>{
+        const qtdAtual = snapshot.size;
+        if(qtdAtual > quantidadeAnteriorPedidos && quantidadeAnteriorPedidos !== 0){
+          tocarSomAviso();
+        }
+        quantidadeAnteriorPedidos = qtdAtual;
         lista.innerHTML = "";
         if(snapshot.empty){
           lista.innerHTML = "<p class='sempedido'>Nenhum pedido disponível no momento!</p>";
