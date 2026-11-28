@@ -80,10 +80,12 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 let uidMotoboyLogado = "";
+let nomeMotoboy = "";
 
 auth.onAuthStateChanged(usuario => {
   if(usuario){
     uidMotoboyLogado = usuario.uid;
+    nomeMotoboy = usuario.displayName || usuario.email;
     carregarTudo();
   }else{
     window.location.href = "index.html";
@@ -125,12 +127,10 @@ function carregarTudo(){
 
   db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").onSnapshot(snap=>{
     let html = "";
-    let totalGanhos = 0;
-    if(snap.empty) html = `<div class="semDados">Você ainda não aceitou nenhum pedido!</div>`;
+    if(snap.empty) html = `<div class="semDados">Você ainda não tem pedidos aceitos!</div>`;
     snap.forEach(doc=>{
       const p = doc.data();
       const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
-      totalGanhos += valorMotoboy;
       html += `
       <div class="pedido">
         <p><strong>Endereço:</strong> ${p.endereco}</p>
@@ -140,6 +140,17 @@ function carregarTudo(){
       `;
     })
     document.getElementById("listaMeusAceitos").innerHTML = html;
+  })
+
+  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).onSnapshot(snap=>{
+    let totalGanhos = 0;
+    snap.forEach(doc=>{
+      const p = doc.data();
+      if( (p.status === "aceito" || p.status === "entregue") && p.pagoParaMotoboy !== true ){
+        const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+        totalGanhos += valorMotoboy;
+      }
+    })
     document.getElementById("textoSaldo").innerText = `Total a receber: R$ ${totalGanhos.toFixed(2).replace(".",",")}`;
   })
 }
@@ -147,7 +158,8 @@ function carregarTudo(){
 async function aceitarPedido(idPedido){
   await db.collection("pedidos").doc(idPedido).update({
     status: "aceito",
-    idMotoboy: uidMotoboyLogado
+    idMotoboy: uidMotoboyLogado,
+    motoboyNome: nomeMotoboy
   })
   alert("PEDIDO ACEITO!!! Agora você pode ir fazer a entrega!");
 }
