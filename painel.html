@@ -12,8 +12,8 @@
     body { background:#f4f4f4; padding:15px; }
     .container { max-width:700px; margin:0 auto; }
     h1 { text-align:center; margin-bottom:20px; color:#222; }
-    .abas { display:flex; gap:8px; margin-bottom:15px; }
-    .aba { flex:1; padding:12px 5px; border:none; border-radius:8px; background:white; font-weight:bold; font-size:14px; }
+    .abas { display:flex; gap:5px; margin-bottom:15px; flex-wrap:wrap; }
+    .aba { flex:1; padding:12px 5px; border:none; border-radius:8px; background:white; font-weight:bold; font-size:12px; }
     .aba.ativa { background:#22c55e; color:white; }
     .card { background:white; padding:18px; border-radius:12px; }
     .pedido { background:#f8f9fa; padding:15px; border-radius:10px; margin-bottom:12px; border:1px solid #dee2e6; }
@@ -33,6 +33,7 @@
     <div class="abas">
       <button class="aba ativa" onclick="trocarAba('disponiveis')">📋 Disponíveis</button>
       <button class="aba" onclick="trocarAba('meusAceitos')">✅ Meus Aceitos</button>
+      <button class="aba" onclick="trocarAba('meusEntregues')">🚚 Meus Entregues</button>
       <button class="aba" onclick="trocarAba('ganhos')">💰 Meus Ganhos</button>
     </div>
 
@@ -45,8 +46,15 @@
 
     <div id="areaMeusAceitos" class="oculto">
       <div class="card">
-        <h2 style="margin-bottom:12px;">Meus pedidos aceitos</h2>
+        <h2 style="margin-bottom:12px;">Meus pedidos aceitos!</h2>
         <div id="listaMeusAceitos"></div>
+      </div>
+    </div>
+
+    <div id="areaMeusEntregues" class="oculto">
+      <div class="card">
+        <h2 style="margin-bottom:12px;">Meus pedidos já entregues!</h2>
+        <div id="listaMeusEntregues"></div>
       </div>
     </div>
 
@@ -97,11 +105,14 @@ function trocarAba(nomeAba){
   event.target.classList.add("ativa");
   document.getElementById("areaDisponiveis").classList.add("oculto");
   document.getElementById("areaMeusAceitos").classList.add("oculto");
+  document.getElementById("areaMeusEntregues").classList.add("oculto");
   document.getElementById("areaGanhos").classList.add("oculto");
   if(nomeAba === "disponiveis"){
     document.getElementById("areaDisponiveis").classList.remove("oculto");
   }else if(nomeAba === "meusAceitos"){
     document.getElementById("areaMeusAceitos").classList.remove("oculto");
+  }else if(nomeAba === "meusEntregues"){
+    document.getElementById("areaMeusEntregues").classList.remove("oculto");
   }else if(nomeAba === "ganhos"){
     document.getElementById("areaGanhos").classList.remove("oculto");
   }
@@ -142,6 +153,22 @@ function carregarTudo(){
     document.getElementById("listaMeusAceitos").innerHTML = html;
   })
 
+  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","entregue").onSnapshot(snap=>{
+    let html = "";
+    if(snap.empty) html = `<div class="semDados">Você ainda não tem pedidos entregues!</div>`;
+    snap.forEach(doc=>{
+      const p = doc.data();
+      const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+      html += `
+      <div class="pedido">
+        <p><strong>Endereço:</strong> ${p.endereco}</p>
+        <p><strong>Valor a receber:</strong> R$ ${valorMotoboy.toFixed(2).replace(".",",")}</p>
+      </div>
+      `;
+    })
+    document.getElementById("listaMeusEntregues").innerHTML = html;
+  })
+
   db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).onSnapshot(snap=>{
     let totalGanhos = 0;
     snap.forEach(doc=>{
@@ -171,7 +198,7 @@ async function marcarEntregue(idPedido){
     status: "entregue",
     motoboyNome: nomeMotoboy
   })
-  alert("PEDIDO MARCADO COMO ENTREGUE!!!");
+  alert("PEDIDO MARCADO COMO ENTREGUE!!! Agora ele vai aparecer na aba 🚚 Meus Entregues!");
 }
 </script>
 </body>
