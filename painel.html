@@ -71,6 +71,7 @@
     const messaging = firebase.messaging();
     let usuarioMotoboyId = "";
     let quantidadeAnteriorPedidos = 0;
+    const chaveVapid = "BKHK_NSX_ij-TYhtNquJj1qKzR-YbCrjLJfeZI4EcXzUrt-V5B-vljPj_mV_hXcNEMShkj1LBifMDD26GWZDtik";
 
     function valorSeguro(valor){
       const v = Number(valor || 0);
@@ -87,7 +88,7 @@
     async function pedirPermissaoNotificacao(){
       const permissao = await Notification.requestPermission();
       if(permissao === "granted"){
-        const token = await messaging.getToken({vapidKey: "COLE AQUI A CHAVE VAPID QUE VOCÊ VAI PEGAR NO FIREBASE -> Configurações do Projeto -> Cloud Messaging -> Certificados da Web Push"});
+        const token = await messaging.getToken({vapidKey: chaveVapid});
         console.log("SEU TOKEN FCM: ", token);
         await db.collection("usuarios").doc(auth.currentUser.uid).set({
           fcmToken: token
