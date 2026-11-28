@@ -45,7 +45,7 @@
       <button class="botaoCopiar" onclick="copiarPix()">Copiar</button>
     </div>
     <input type="text" id="valorTotal" placeholder="Valor total da entrega (R$)">
-    <textarea id="endereco" placeholder="Endereço de entrega: Rua, número, bairro, cidade"></textarea>
+    <textarea id="enderecoDestino" placeholder="🎯 Endereço de ENTREGA para o cliente"></textarea>
     <textarea id="observacao" placeholder="Observação (opcional)"></textarea>
     <button class="botaoCriar" onclick="criarNovoPedido()">Criar Pedido</button>
   </div>
@@ -98,6 +98,7 @@
     const db = firebase.firestore();
     let idRestauranteLogado = "";
     let nomeRestaurante = "";
+    let enderecoSaidaFixo = "";
     const chavePix = "35377564000122";
 
     function valorSeguro(valor){
@@ -111,7 +112,10 @@
         return;
       }
       idRestauranteLogado = user.uid;
-      nomeRestaurante = user.displayName || user.email;
+      const dadosPerfil = await db.collection("usuarios").doc(idRestauranteLogado).get();
+      const perfil = dadosPerfil.data();
+      nomeRestaurante = perfil.nomeRestaurante || user.displayName || user.email;
+      enderecoSaidaFixo = perfil.enderecoRestaurante;
       carregarPedidosNovos();
       carregarPedidosAceitos();
       carregarPedidosEntregues();
@@ -131,14 +135,18 @@
     function criarNovoPedido(){
       const valorDigitado = document.getElementById("valorTotal").value.replace(",",".");
       const valorTotal = Number(valorDigitado);
-      const endereco = document.getElementById("endereco").value.trim();
+      const enderecoDestino = document.getElementById("enderecoDestino").value.trim();
       const observacao = document.getElementById("observacao").value.trim();
       if(valorTotal < 7){
         alert("Valor mínimo é R$7,00!");
         return;
       }
-      if(!endereco){
-        alert("Preencha o endereço!");
+      if(!enderecoDestino){
+        alert("Preencha o endereço de DESTINO do cliente!");
+        return;
+      }
+      if(!enderecoSaidaFixo){
+        alert("ERRO! Seu cadastro NÃO tem o endereço do restaurante salvo! Vá no cadastro e complete os dados do restaurante!");
         return;
       }
       const valorDono = valorTotal * 0.20;
@@ -146,18 +154,18 @@
       db.collection("pedidos").add({
         idRestaurante: idRestauranteLogado,
         restauranteNome: nomeRestaurante,
+        enderecoSaida: enderecoSaidaFixo,
+        enderecoDestino: enderecoDestino,
         valorTotal: valorTotal,
         valorDono: valorDono,
         valorMotoboy: valorMotoboy,
-        endereco: endereco,
-        observacao: observacao,
         status: "aguardando-aprovacao",
         pagoParaMotoboy: false,
         data: firebase.firestore.FieldValue.serverTimestamp()
       }).then(()=>{
         alert("Pedido criado com sucesso! Agora espere o dono confirmar o PIX!");
         document.getElementById("valorTotal").value = "";
-        document.getElementById("endereco").value = "";
+        document.getElementById("enderecoDestino").value = "";
         document.getElementById("observacao").value = "";
       }).catch((erro)=>{
         alert("Erro ao criar pedido: " + erro.message);
@@ -193,7 +201,8 @@
           const p = doc.data();
           lista.innerHTML += `
             <div class="pedido">
-              <p><strong>Endereço para entrega:</strong> ${p.endereco}</p>
+              <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
+              <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
               <p><strong>Observação:</strong> ${p.observacao || "Sem observação"}</p>
               <p><strong>Status:</strong> ${p.status}</p>
@@ -217,7 +226,8 @@
           const p = doc.data();
           lista.innerHTML += `
             <div class="pedido">
-              <p><strong>Endereço para entrega:</strong> ${p.endereco}</p>
+              <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
+              <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
               <p><strong>Motoboy que aceitou:</strong> ${p.motoboyNome || p.idMotoboy}</p>
             </div>
@@ -241,7 +251,8 @@
           lista.innerHTML += `
             <div class="pedido">
               <p>✅ <strong>ENTREGUE!</strong></p>
-              <p><strong>Endereço para entrega:</strong> ${p.endereco}</p>
+              <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
+              <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
               <p><strong>Motoboy que fez a entrega:</strong> ${p.motoboyNome || p.idMotoboy}</p>
             </div>
