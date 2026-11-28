@@ -29,7 +29,7 @@
   </div>
 
 <script>
-const TAXA_DA_EMPRESA = 0.20; // <<<<<<<<< IGUALE ESSE VALOR AO DO ARQUIVO admin.html !!!
+const TAXA_DA_EMPRESA = 0.20;
 
 const firebaseConfig = {
   apiKey: "AIzaSyBD9qiDcnYQJDGn850KUkMpiBatuP0DWT8",
@@ -55,7 +55,6 @@ auth.onAuthStateChanged(usuario => {
 })
 
 function carregarTudo(){
-  // Pedidos disponíveis (status confirmado)
   db.collection("pedidos").where("status","==","confirmado").onSnapshot(snap=>{
     let htmlDisp = "";
     snap.forEach(doc=>{
@@ -72,7 +71,6 @@ function carregarTudo(){
     document.getElementById("listaPedidosDisponiveis").innerHTML = htmlDisp;
   })
 
-  // Meus ganhos a receber (status aceito)
   db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").onSnapshot(snap=>{
     let total = 0;
     snap.forEach(doc=>{
