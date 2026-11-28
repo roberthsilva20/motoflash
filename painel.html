@@ -9,12 +9,16 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
   <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
-    body { background:#f3f3f3; padding:15px; }
-    .container { max-width:700px; margin:0 auto; background:white; border-radius:12px; padding:20px; }
-    h1 { text-align:center; margin-bottom:20px; }
-    h2 { margin:25px 0 10px; }
-    .pedido { background:#f8f8f8; padding:15px; border-radius:10px; margin-bottom:12px; }
-    button.aceitar { background:#28a745; color:white; padding:10px; border:none; border-radius:6px; margin-top:8px; }
+    body { background: linear-gradient(135deg, #11998e, #38ef7d); padding:15px; }
+    .container { max-width:700px; margin:0 auto; background:white; border-radius:16px; padding:25px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+    h1 { text-align:center; margin-bottom:25px; color:#222; }
+    h2 { margin:30px 0 15px; color:#222; font-size:22px; }
+    .pedido { background:#f8f9fa; padding:18px; border-radius:12px; margin-bottom:15px; border:1px solid #dee2e6; }
+    .pedido p { margin:6px 0; font-size:16px; }
+    button.aceitar { background:#28a745; color:white; padding:12px; border:none; border-radius:8px; margin-top:10px; width:100%; font-size:16px; font-weight:bold; }
+    button.entregue { background:#007bff; color:white; padding:12px; border:none; border-radius:8px; margin-top:10px; width:100%; font-size:16px; font-weight:bold; }
+    .botaoZap { background:#25D366; color:white; padding:14px; border:none; border-radius:8px; width:100%; font-size:17px; font-weight:bold; margin:20px 0; }
+    .caixaSaldo { background:#fff3cd; padding:16px; border-radius:10px; border:1px solid #ffeeba; }
   </style>
 </head>
 <body>
@@ -24,12 +28,22 @@
     <h2>📋 Pedidos disponíveis para aceitar</h2>
     <div id="listaPedidosDisponiveis"></div>
 
+    <h2>✅ Meus pedidos aceitos</h2>
+    <div id="listaMeusPedidosAceitos"></div>
+
     <h2>💰 Meus ganhos a receber (já descontado a taxa da Motoflash)</h2>
-    <div id="meusGanhos"></div>
+    <div class="caixaSaldo">
+      <h3 id="textoSaldo">Total a receber: R$ 0,00</h3>
+    </div>
+
+    <a target="_blank">
+      <button class="botaoZap" id="botaoZap">💬 Falar com o dono pelo WhatsApp</button>
+    </a>
   </div>
 
 <script>
 const TAXA_DA_EMPRESA = 0.20;
+const NUMERO_WHATSAPP = "5532999231697";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBD9qiDcnYQJDGn850KUkMpiBatuP0DWT8",
@@ -62,9 +76,9 @@ function carregarTudo(){
       const valorMotoboy = Number(p.valorTotal) - (Number(p.valorTotal)*TAXA_DA_EMPRESA);
       htmlDisp += `
       <div class="pedido">
-        <p>Endereço: ${p.endereco}</p>
-        <p>Valor que VOCÊ VAI RECEBER: R$ ${valorMotoboy.toFixed(2)}</p>
-        <button class="aceitar" onclick="aceitarPedido('${doc.id}')">✅ ACEITAR PEDIDO</button>
+        <p><strong>Endereço para entrega:</strong> ${p.endereco}</p>
+        <p><strong>Valor que VOCÊ VAI RECEBER:</strong> R$ ${valorMotoboy.toFixed(2)}</p>
+        <button class="aceitar" onclick="aceitarPedido('${doc.id}')">✅ ACEITAR ESSE PEDIDO</button>
       </div>
       `;
     })
@@ -72,13 +86,22 @@ function carregarTudo(){
   })
 
   db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").onSnapshot(snap=>{
+    let htmlAceito = "";
     let total = 0;
     snap.forEach(doc=>{
       const dados = doc.data();
       const valorMotoboy = Number(dados.valorTotal) - (Number(dados.valorTotal)*TAXA_DA_EMPRESA);
       total += valorMotoboy;
+      htmlAceito += `
+      <div class="pedido">
+        <p><strong>Endereço:</strong> ${dados.endereco}</p>
+        <p><strong>Valor a receber:</strong> R$ ${valorMotoboy.toFixed(2)}</p>
+        <button class="entregue" onclick="marcarEntregue('${doc.id}')">✅ MARCAR PEDIDO COMO ENTREGUE</button>
+      </div>
+      `;
     })
-    document.getElementById("meusGanhos").innerHTML = `<h3>Total a receber: R$ ${total.toFixed(2)}</h3>`;
+    document.getElementById("listaMeusPedidosAceitos").innerHTML = htmlAceito;
+    document.getElementById("textoSaldo").innerText = `Total a receber: R$ ${total.toFixed(2)}`;
   })
 }
 
@@ -87,8 +110,19 @@ async function aceitarPedido(idPedido){
     status: "aceito",
     idMotoboy: uidMotoboyLogado
   })
-  alert("PEDIDO ACEITO!");
+  alert("PEDIDO ACEITO! Agora você pode marcar ele como entregue depois!");
 }
+
+async function marcarEntregue(idPedido){
+  const confirmar = confirm("Confirma que já ENTREGOU esse pedido? Avisará o restaurante e o dono!");
+  if(!confirmar) return;
+  await db.collection("pedidos").doc(idPedido).update({
+    status: "entregue"
+  })
+  alert("PEDIDO MARCADO COMO ENTREGUE!");
+}
+
+document.getElementById("botaoZap").parentElement.href = `https://wa.me/${NUMERO_WHATSAPP}?text=Olá! Sou um motoboy da Motoflash e gostaria de falar sobre meus ganhos!`;
 </script>
 </body>
 </html>
