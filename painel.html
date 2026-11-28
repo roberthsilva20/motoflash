@@ -7,7 +7,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
     body { background:#f4f4f4; padding:15px; }
@@ -32,9 +31,8 @@
   </div>
 
   <div class="card">
-    <h2>🔔 Notificações Push</h2>
-    <button id="botaoPermissaoNotificacao">HABILITAR NOTIFICAÇÕES</button>
-    <p id="textoPermissao"></p>
+    <h2>🔔 ALERTA DE PEDIDOS (som com página aberta)</h2>
+    <p>Deixe essa página aberta para ouvir o aviso quando chegar novo pedido!</p>
   </div>
 
   <div class="card">
@@ -68,22 +66,8 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
-    const messaging = firebase.messaging();
     let usuarioMotoboyId = "";
     let quantidadeAnteriorPedidos = 0;
-    const chaveVapid = "BKHK_NSX_ij-TYhtNquJj1qKzR-YbCrjLJfeZI4EcXzUrt-V5B-vljPj_mV_hXcNEMShkj1LBifMDD26GWZDtik";
-
-    // ✅ AQUI A CORREÇÃO IMPORTANTE: REGISTRAR O SERVICE WORKER MANUALMENTE COM O CAMINHO CORRETO
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', async () => {
-        try {
-          const reg = await navigator.serviceWorker.register('/motoflash/firebase-messaging-sw.js');
-          messaging.useServiceWorker(reg);
-        } catch (err) {
-          console.log("Erro ao registrar SW: ", err);
-        }
-      })
-    }
 
     function valorSeguro(valor){
       const v = Number(valor || 0);
@@ -94,28 +78,6 @@
       const som = document.getElementById("somAviso");
       som.play().catch(e => console.log("Som bloqueado: ", e));
     }
-
-    async function pedirPermissaoNotificacao(){
-      const texto = document.getElementById("textoPermissao");
-      try{
-        const permissao = await Notification.requestPermission();
-        if(permissao === "granted"){
-          const token = await messaging.getToken({vapidKey: chaveVapid});
-          console.log("TOKEN FCM: ", token);
-          await db.collection("usuarios").doc(auth.currentUser.uid).set({
-            fcmToken: token
-          }, {merge:true});
-          texto.innerText = "✅ Notificações habilitadas! Token: " + token.substring(0,20) + "...";
-        }else{
-          texto.innerText = "❌ Permissão negada!";
-        }
-      }catch(erro){
-        texto.innerText = "⚠️ ERRO: " + erro.message;
-        console.log(erro);
-      }
-    }
-
-    document.getElementById("botaoPermissaoNotificacao").addEventListener("click", pedirPermissaoNotificacao);
 
     auth.onAuthStateChanged(async (user)=>{
       if(!user){
