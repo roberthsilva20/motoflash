@@ -125,13 +125,21 @@ function trocarAba(nomeAba){
 }
 
 async function pedirPermissaoNotificacao(){
-  const permissao = await Notification.requestPermission();
-  if(permissao === "granted"){
-    const token = await messaging.getToken({vapidKey: VAPID_KEY});
-    await db.collection("usuarios").doc(uidMotoboyLogado).update({fcmToken: token});
-    alert("✅ Notificações habilitadas! Agora você receberá os avisos!");
-  }else{
-    alert("❌ Permissão negada! Você precisa liberar notificações nas configurações do Chrome!");
+  try{
+    const permissao = await Notification.requestPermission();
+    if(permissao === "granted"){
+      const token = await messaging.getToken({vapidKey: VAPID_KEY});
+      console.log("Token FCM:", token);
+      await db.collection("usuarios").doc(uidMotoboyLogado).update({fcmToken: token});
+      alert("✅ Notificações habilitadas! Token salvo no Firestore!");
+    }else if(permissao === "denied"){
+      alert("❌ Permissão NEGADA! Vá nas configurações do Chrome para liberar notificações!");
+    }else{
+      alert("⚠️ Permissão ainda não foi definida!");
+    }
+  }catch(erro){
+    console.error("Erro na notificação:", erro);
+    alert("❌ ERRO: " + erro.message);
   }
 }
 
