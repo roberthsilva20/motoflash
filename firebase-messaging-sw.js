@@ -9,14 +9,14 @@ const firebaseConfig = {
   messagingSenderId: "709365607477",
   appId: "1:709365607477:web:5a83bf82fafef1ca9e957c"
 };
+
 firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(function(payload) {
   const notificationTitle = '🚨 NOVO PEDIDO NA MOTOFLASH!!!';
   const notificationOptions = {
-    body: 'Acesse o painel do motoboy para aceitar o pedido!',
-    icon: 'https://roberthsilva20.github.io/motoflash/icon.png'
+    body: 'Acesse o painel do motoboy para aceitar o pedido!'
   };
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
