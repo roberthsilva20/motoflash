@@ -96,6 +96,12 @@ const messaging = firebase.messaging();
 let uidMotoboyLogado = "";
 let nomeMotoboy = "";
 
+function formatarDataHora(timestamp){
+  if(!timestamp) return "Sem data registrada (pedido antigo)";
+  const data = timestamp.toDate();
+  return data.toLocaleString('pt-BR');
+}
+
 auth.onAuthStateChanged(usuario => {
   if(usuario){
     uidMotoboyLogado = usuario.uid;
@@ -148,7 +154,7 @@ async function pedirPermissaoNotificacao(){
 }
 
 function carregarTudo(){
-  db.collection("pedidos").where("status","==","confirmado").onSnapshot(snap=>{
+  db.collection("pedidos").where("status","==","confirmado").orderBy("dataCriacao","desc").onSnapshot(snap=>{
     let html = "";
     if(snap.empty) html = `<div class="semDados">Nenhum pedido disponível no momento!</div>`;
     snap.forEach(doc=>{
@@ -156,6 +162,7 @@ function carregarTudo(){
       const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
       <div class="pedido">
+        <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
         <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
         <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
         <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
@@ -167,7 +174,7 @@ function carregarTudo(){
     document.getElementById("listaDisponiveis").innerHTML = html;
   })
 
-  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").onSnapshot(snap=>{
+  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").orderBy("dataCriacao","desc").onSnapshot(snap=>{
     let html = "";
     if(snap.empty) html = `<div class="semDados">Você ainda não tem pedidos aceitos!</div>`;
     snap.forEach(doc=>{
@@ -175,6 +182,7 @@ function carregarTudo(){
       const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
       <div class="pedido">
+        <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
         <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
         <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
         <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
@@ -186,7 +194,7 @@ function carregarTudo(){
     document.getElementById("listaMeusAceitos").innerHTML = html;
   })
 
-  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","entregue").onSnapshot(snap=>{
+  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","entregue").orderBy("dataCriacao","desc").onSnapshot(snap=>{
     let html = "";
     if(snap.empty) html = `<div class="semDados">Você ainda não tem pedidos entregues!</div>`;
     snap.forEach(doc=>{
@@ -194,6 +202,7 @@ function carregarTudo(){
       const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
       <div class="pedido">
+        <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
         <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
         <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
         <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
