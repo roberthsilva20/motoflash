@@ -106,6 +106,12 @@
       return v.toFixed(2).replace(".",",");
     }
 
+    function formatarDataHora(timestamp){
+      if(!timestamp) return "Sem data registrada (pedido antigo)";
+      const data = timestamp.toDate();
+      return data.toLocaleString('pt-BR');
+    }
+
     auth.onAuthStateChanged(async (user)=>{
       if(!user){
         window.location.href = "index.html";
@@ -161,7 +167,8 @@
         valorMotoboy: valorMotoboy,
         status: "aguardando-aprovacao",
         pagoParaMotoboy: false,
-        data: firebase.firestore.FieldValue.serverTimestamp()
+        dataCriacao: firebase.firestore.FieldValue.serverTimestamp(),
+        observacao: observacao
       }).then(()=>{
         alert("Pedido criado com sucesso! Agora espere o dono confirmar o PIX!");
         document.getElementById("valorTotal").value = "";
@@ -192,6 +199,7 @@
       db.collection("pedidos")
       .where("idRestaurante","==",idRestauranteLogado)
       .where("status","in",["pendente","aguardando-aprovacao","confirmado"])
+      .orderBy("dataCriacao","desc")
       .onSnapshot(snapshot=>{
         lista.innerHTML = "";
         if(snapshot.empty){
@@ -201,6 +209,7 @@
           const p = doc.data();
           lista.innerHTML += `
             <div class="pedido">
+              <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
               <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
               <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
@@ -217,6 +226,7 @@
       db.collection("pedidos")
       .where("idRestaurante","==",idRestauranteLogado)
       .where("status","==","aceito")
+      .orderBy("dataCriacao","desc")
       .onSnapshot(snapshot=>{
         lista.innerHTML = "";
         if(snapshot.empty){
@@ -226,6 +236,7 @@
           const p = doc.data();
           lista.innerHTML += `
             <div class="pedido">
+              <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
               <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
               <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
@@ -241,6 +252,7 @@
       db.collection("pedidos")
       .where("idRestaurante","==",idRestauranteLogado)
       .where("status","==","entregue")
+      .orderBy("dataCriacao","desc")
       .onSnapshot(snapshot=>{
         lista.innerHTML = "";
         if(snapshot.empty){
@@ -251,6 +263,7 @@
           lista.innerHTML += `
             <div class="pedido">
               <p>✅ <strong>ENTREGUE!</strong></p>
+              <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
               <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
               <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
