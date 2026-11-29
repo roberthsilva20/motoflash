@@ -128,7 +128,11 @@ async function pedirPermissaoNotificacao(){
   try{
     const permissao = await Notification.requestPermission();
     if(permissao === "granted"){
-      const token = await messaging.getToken({vapidKey: VAPID_KEY});
+      const registroSW = await navigator.serviceWorker.register('/motoflash/firebase-messaging-sw.js');
+      const token = await messaging.getToken({
+        vapidKey: VAPID_KEY,
+        serviceWorkerRegistration: registroSW
+      });
       console.log("Token FCM:", token);
       await db.collection("usuarios").doc(uidMotoboyLogado).update({fcmToken: token});
       alert("✅ Notificações habilitadas! Token salvo no Firestore!");
@@ -234,4 +238,3 @@ async function marcarEntregue(idPedido){
 </script>
 </body>
 </html>
-
