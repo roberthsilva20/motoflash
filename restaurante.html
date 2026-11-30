@@ -112,6 +112,14 @@
       return data.toLocaleString('pt-BR');
     }
 
+    function ordenarLista(pedidosArray){
+      return pedidosArray.sort((a,b)=>{
+        const dataA = a.dados.dataCriacao ? a.dados.dataCriacao.toDate().getTime() : 0;
+        const dataB = b.dados.dataCriacao ? b.dados.dataCriacao.toDate().getTime() : 0;
+        return dataB - dataA;
+      })
+    }
+
     auth.onAuthStateChanged(async (user)=>{
       if(!user){
         window.location.href = "index.html";
@@ -195,18 +203,16 @@
     }
 
     function carregarPedidosNovos(){
-      const lista = document.getElementById("listaNovos");
-      db.collection("pedidos")
-      .where("idRestaurante","==",idRestauranteLogado)
-      .where("status","==","aguardando-aprovacao")
-      .onSnapshot(snapshot=>{
-        lista.innerHTML = "";
-        if(snapshot.empty){
-          lista.innerHTML = "<p class='semdado'>Nenhum pedido novo!</p>";
-        }
-        snapshot.forEach(doc=>{
-          const p = doc.data();
-          lista.innerHTML += `
+      db.collection("pedidos").where("idRestaurante","==",idRestauranteLogado).where("status","==","aguardando-aprovacao").onSnapshot((snap)=>{
+        let listaPedidos = [];
+        snap.forEach(doc=>{
+          listaPedidos.push({id: doc.id, dados: doc.data()});
+        })
+        ordenarLista(listaPedidos);
+        let html = "";
+        listaPedidos.forEach(item=>{
+          const p = item.dados;
+          html += `
             <div class="pedido">
               <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
               <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
@@ -217,57 +223,60 @@
             </div>
           `;
         })
+        if(html === "") html = `<div class="semdado">Nenhum pedido novo!</div>`;
+        document.getElementById("listaNovos").innerHTML = html;
       })
     }
 
     function carregarPedidosAceitos(){
-      const lista = document.getElementById("listaAceitos");
-      db.collection("pedidos")
-      .where("idRestaurante","==",idRestauranteLogado)
-      .where("status","==","aceito")
-      .onSnapshot(snapshot=>{
-        lista.innerHTML = "";
-        if(snapshot.empty){
-          lista.innerHTML = "<p class='semdado'>Ainda não tem nenhum pedido aceito por motoboy!</p>";
-        }
-        snapshot.forEach(doc=>{
-          const p = doc.data();
-          lista.innerHTML += `
+      db.collection("pedidos").where("idRestaurante","==",idRestauranteLogado).where("status","in",["aceito","confirmado"]).onSnapshot((snap)=>{
+        let listaPedidos = [];
+        snap.forEach(doc=>{
+          listaPedidos.push({id: doc.id, dados: doc.data()});
+        })
+        ordenarLista(listaPedidos);
+        let html = "";
+        listaPedidos.forEach(item=>{
+          const p = item.dados;
+          html += `
             <div class="pedido">
               <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
+              <p><strong>🏍️ Motoboy:</strong> ${p.motoboyNome || "Ainda sem motoboy definido"}</p>
               <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
               <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
-              <p><strong>Motoboy que aceitou:</strong> ${p.motoboyNome || p.idMotoboy}</p>
+              <p><strong>Status:</strong> ${p.status}</p>
             </div>
           `;
         })
+        if(html === "") html = `<div class="semdado">Nenhum pedido aceito!</div>`;
+        document.getElementById("listaAceitos").innerHTML = html;
       })
     }
 
     function carregarPedidosEntregues(){
-      const lista = document.getElementById("listaEntregues");
-      db.collection("pedidos")
-      .where("idRestaurante","==",idRestauranteLogado)
-      .where("status","==","entregue")
-      .onSnapshot(snapshot=>{
-        lista.innerHTML = "";
-        if(snapshot.empty){
-          lista.innerHTML = "<p class='semdado'>Ainda não tem nenhum pedido entregue!</p>";
-        }
-        snapshot.forEach(doc=>{
-          const p = doc.data();
-          lista.innerHTML += `
+      db.collection("pedidos").where("idRestaurante","==",idRestauranteLogado).where("status","==","entregue").onSnapshot((snap)=>{
+        let listaPedidos = [];
+        snap.forEach(doc=>{
+          listaPedidos.push({id: doc.id, dados: doc.data()});
+        })
+        ordenarLista(listaPedidos);
+        let html = "";
+        listaPedidos.forEach(item=>{
+          const p = item.dados;
+          html += `
             <div class="pedido">
-              <p>✅ <strong>ENTREGUE!</strong></p>
+              <p><strong>✅ ENTREGUE!</strong></p>
               <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
+              <p><strong>🏍️ Motoboy:</strong> ${p.motoboyNome}</p>
               <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
               <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
               <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
-              <p><strong>Motoboy que fez a entrega:</strong> ${p.motoboyNome || p.idMotoboy}</p>
             </div>
           `;
         })
+        if(html === "") html = `<div class="semdado">Nenhum pedido entregue ainda!</div>`;
+        document.getElementById("listaEntregues").innerHTML = html;
       })
     }
 </script>
