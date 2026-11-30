@@ -56,7 +56,7 @@
         <input type="text" id="endereco-restaurante" placeholder="Endereço completo do restaurante">
       </div>
       <div id="campos-motoboy" class="oculto">
-        <input type="text" id="zap-motoboy" placeholder="Número WhatsApp completo exemplo:5532999991111">
+        <input type="text" id="zap-motoboy" placeholder="DDD + número, EXEMPLO: 27999627837 (NÃO COLOQUE O +55)">
       </div>
       <button class="entrar" id="btn-cadastrar" onclick="fazerCadastro()">Criar Conta</button>
       <div id="msg-cadastro" class="mensagem"></div>
@@ -76,6 +76,15 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
+
+    function limparEAdicionarCodigoPais(numero){
+      let numeroLimpo = numero.replace(/\D/g, '');
+      if(numeroLimpo.startsWith("55")){
+        return numeroLimpo;
+      }else{
+        return "55" + numeroLimpo;
+      }
+    }
 
     function mostrarCampos(){
       const valorSelecionado = document.getElementById("tipo-cadastro").value;
@@ -153,8 +162,13 @@
       const tipo = document.getElementById('tipo-cadastro').value;
       const nomeRest = document.getElementById("nome-restaurante").value.trim();
       const endRest = document.getElementById("endereco-restaurante").value.trim();
-      const numeroZapMotoboy = document.getElementById("zap-motoboy").value.trim();
+      const numeroZapMotoboyBruto = document.getElementById("zap-motoboy").value.trim();
       const msgId = 'msg-cadastro';
+
+      let numeroZapSalvo = "";
+      if(tipo === "motoboy"){
+        numeroZapSalvo = limparEAdicionarCodigoPais(numeroZapMotoboyBruto);
+      }
 
       if (!nome || !email || !senha || !tipo) {
         mostrarMensagem(msgId, '⚠️ Preencha todos os campos', 'erro');
@@ -166,6 +180,10 @@
       }
       if(tipo === "restaurante" && (!nomeRest || !endRest)){
         mostrarMensagem(msgId, '⚠️ Restaurante deve preencher nome e endereço completo!', 'erro');
+        return;
+      }
+      if(tipo === "motoboy" && numeroZapSalvo.length < 12){
+        mostrarMensagem(msgId, '⚠️ Preencha corretamente o WhatsApp com DDD + número!', 'erro');
         return;
       }
 
@@ -180,7 +198,7 @@
           nome: nome,
           email: email,
           tipo: tipo,
-          numeroWhatsapp: (tipo === "motoboy") ? numeroZapMotoboy : "",
+          numeroWhatsapp: numeroZapSalvo,
           nomeRestaurante: (tipo === "restaurante") ? nomeRest : "",
           enderecoRestaurante: (tipo === "restaurante") ? endRest : "",
           dataCadastro: firebase.firestore.FieldValue.serverTimestamp(),
