@@ -20,7 +20,8 @@
     .pedido p { margin:5px 0; }
     .btnAceitar { width:100%; padding:11px; border:none; border-radius:8px; background:#22c55e; color:white; font-weight:bold; margin-top:8px; }
     .btnEntregue { width:100%; padding:11px; border:none; border-radius:8px; background:#007bff; color:white; font-weight:bold; margin-top:8px; }
-    .caixaSaldo { background:#fff3cd; padding:15px; border-radius:10px; text-align:center; }
+    .caixaSaldoPendente { background:#fff3cd; padding:15px; border-radius:10px; text-align:center; margin-bottom:15px; }
+    .caixaSaldoPago { background:#d4edda; padding:15px; border-radius:10px; text-align:center; }
     .botaoZap { width:100%; padding:13px; border:none; border-radius:8px; background:#25D366; color:white; font-weight:bold; font-size:16px; margin-top:20px; }
     .oculto { display:none !important; }
     .semDados { text-align:center; color:#777; padding:30px 0; }
@@ -60,8 +61,14 @@
 
     <div id="areaGanhos" class="oculto">
       <div class="card">
-        <h2>💰 Meus Ganhos</h2>
-        <div id="caixaGanhos"></div>
+        <div class="caixaSaldoPendente">
+          <h2>⏳ VALOR PENDENTE A RECEBER</h2>
+          <h1 id="valorPendente">R$ 0,00</h1>
+        </div>
+        <div class="caixaSaldoPago">
+          <h2>✅ VALOR JÁ PAGO PELO DONO</h2>
+          <h1 id="valorPago">R$ 0,00</h1>
+        </div>
       </div>
     </div>
 
@@ -193,6 +200,7 @@ function carregarMeusEntregues(){
     listaPedidos.forEach(item=>{
       const p = item.dados;
       const valorReceber = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+      const situacaoPagamento = p.pagoParaMotoboy ? "✅ JÁ FOI PAGO PELO DONO" : "⏳ AGUARDANDO PAGAMENTO";
       html += `
         <div class="pedido">
           <p>✅ ENTREGUE!</p>
@@ -200,7 +208,8 @@ function carregarMeusEntregues(){
           <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
           <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
           <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || "Não informado"}</p>
-          <p><strong>💸 Valor recebível:</strong> R$ ${valorReceber.toFixed(2).replace(".",",")}</p>
+          <p><strong>💸 Valor do pedido:</strong> R$ ${valorReceber.toFixed(2).replace(".",",")}</p>
+          <p><strong>💳 Situação do pagamento:</strong> ${situacaoPagamento}</p>
         </div>
       `;
     })
@@ -210,19 +219,24 @@ function carregarMeusEntregues(){
 }
 
 function carregarGanhos(){
-  db.collection("pedidos").where("idMotoboy","==",usuarioLogado).where("status","==","entregue").onSnapshot(snap=>{
-    let total = 0;
-    snap.forEach(doc=>{
-      const p = doc.data();
-      total += Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+  db.collection("pedidos")
+    .where("idMotoboy","==",usuarioLogado)
+    .where("status","==","entregue")
+    .onSnapshot(snap=>{
+      let totalPendente = 0;
+      let totalPago = 0;
+      snap.forEach(doc=>{
+        const p = doc.data();
+        const valorPedido = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+        if(p.pagoParaMotoboy === false){
+          totalPendente += valorPedido;
+        }else{
+          totalPago += valorPedido;
+        }
+      })
+      document.getElementById("valorPendente").innerText = "R$ " + totalPendente.toFixed(2).replace(".",",");
+      document.getElementById("valorPago").innerText = "R$ " + totalPago.toFixed(2).replace(".",",");
     })
-    document.getElementById("caixaGanhos").innerHTML = `
-      <div class="caixaSaldo">
-        <h2>💸 Total a receber</h2>
-        <h1>R$ ${total.toFixed(2).replace(".",",")}</h1>
-      </div>
-    `;
-  })
 }
 
 async function aceitarPedido(idPedido){
@@ -236,9 +250,10 @@ async function aceitarPedido(idPedido){
 
 async function marcarEntregue(idPedido){
   await db.collection("pedidos").doc(idPedido).update({
-    status: "entregue"
+    status: "entregue",
+    pagoParaMotoboy: false
   })
-  alert("✅ Pedido marcado como ENTREGUE! Parabéns pela entrega!");
+  alert("✅ Pedido marcado como ENTREGUE! Agora é só esperar o dono efetuar o pagamento!");
 }
 </script>
 </body>
