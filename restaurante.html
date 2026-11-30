@@ -198,8 +198,7 @@
       const lista = document.getElementById("listaNovos");
       db.collection("pedidos")
       .where("idRestaurante","==",idRestauranteLogado)
-      .where("status","in",["pendente","aguardando-aprovacao","confirmado"])
-      .orderBy("dataCriacao","desc")
+      .where("status","==","aguardando-aprovacao")
       .onSnapshot(snapshot=>{
         lista.innerHTML = "";
         if(snapshot.empty){
@@ -226,7 +225,6 @@
       db.collection("pedidos")
       .where("idRestaurante","==",idRestauranteLogado)
       .where("status","==","aceito")
-      .orderBy("dataCriacao","desc")
       .onSnapshot(snapshot=>{
         lista.innerHTML = "";
         if(snapshot.empty){
@@ -252,7 +250,6 @@
       db.collection("pedidos")
       .where("idRestaurante","==",idRestauranteLogado)
       .where("status","==","entregue")
-      .orderBy("dataCriacao","desc")
       .onSnapshot(snapshot=>{
         lista.innerHTML = "";
         if(snapshot.empty){
