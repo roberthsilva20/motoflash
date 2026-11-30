@@ -187,10 +187,13 @@
       document.getElementById("areaEntregues").classList.add("oculto");
       if(nomeAba === "novos"){
         document.getElementById("areaNovos").classList.remove("oculto");
+        carregarPedidosNovos();
       }else if(nomeAba === "aceitos"){
         document.getElementById("areaAceitos").classList.remove("oculto");
+        carregarPedidosAceitos();
       }else if(nomeAba === "entregues"){
         document.getElementById("areaEntregues").classList.remove("oculto");
+        carregarPedidosEntregues();
       }
     }
 
