@@ -129,10 +129,22 @@ function trocarAba(nomeAba){
   document.getElementById("areaMeusAceitos").classList.add("oculto");
   document.getElementById("areaMeusEntregues").classList.add("oculto");
   document.getElementById("areaGanhos").classList.add("oculto");
-  if(nomeAba === "disponiveis") document.getElementById("areaDisponiveis").classList.remove("oculto");
-  if(nomeAba === "meusAceitos") document.getElementById("areaMeusAceitos").classList.remove("oculto");
-  if(nomeAba === "meusEntregues") document.getElementById("areaMeusEntregues").classList.remove("oculto");
-  if(nomeAba === "ganhos") document.getElementById("areaGanhos").classList.remove("oculto");
+  if(nomeAba === "disponiveis"){
+    document.getElementById("areaDisponiveis").classList.remove("oculto");
+    carregarDisponiveis();
+  }
+  if(nomeAba === "meusAceitos"){
+    document.getElementById("areaMeusAceitos").classList.remove("oculto");
+    carregarMeusAceitos();
+  }
+  if(nomeAba === "meusEntregues"){
+    document.getElementById("areaMeusEntregues").classList.remove("oculto");
+    carregarMeusEntregues();
+  }
+  if(nomeAba === "ganhos"){
+    document.getElementById("areaGanhos").classList.remove("oculto");
+    carregarGanhos();
+  }
 }
 
 function carregarDisponiveis(){
