@@ -7,7 +7,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js"></script>
   <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
     body { background:#f4f4f4; padding:15px; }
@@ -23,7 +22,6 @@
     .btnEntregue { width:100%; padding:11px; border:none; border-radius:8px; background:#007bff; color:white; font-weight:bold; margin-top:8px; }
     .caixaSaldo { background:#fff3cd; padding:15px; border-radius:10px; text-align:center; }
     .botaoZap { width:100%; padding:13px; border:none; border-radius:8px; background:#25D366; color:white; font-weight:bold; font-size:16px; margin-top:20px; }
-    .botaoNotificacao { width:100%; padding:13px; border:none; border-radius:8px; background:#007bff; color:white; font-weight:bold; font-size:16px; margin-top:15px; }
     .oculto { display:none !important; }
     .semDados { text-align:center; color:#777; padding:30px 0; }
   </style>
@@ -41,44 +39,39 @@
 
     <div id="areaDisponiveis">
       <div class="card">
-        <h2 style="margin-bottom:12px;">Pedidos disponíveis para aceitar</h2>
+        <h2>📋 Pedidos Disponíveis</h2>
         <div id="listaDisponiveis"></div>
       </div>
     </div>
 
     <div id="areaMeusAceitos" class="oculto">
       <div class="card">
-        <h2 style="margin-bottom:12px;">Meus pedidos aceitos!</h2>
+        <h2>✅ Meus Pedidos Aceitos</h2>
         <div id="listaMeusAceitos"></div>
       </div>
     </div>
 
     <div id="areaMeusEntregues" class="oculto">
       <div class="card">
-        <h2 style="margin-bottom:12px;">Meus pedidos já entregues!</h2>
+        <h2>🚚 Meus Pedidos Entregues</h2>
         <div id="listaMeusEntregues"></div>
       </div>
     </div>
 
     <div id="areaGanhos" class="oculto">
       <div class="card">
-        <h2 style="margin-bottom:12px;">Meus ganhos a receber (já descontado a taxa da Motoflash)</h2>
-        <div class="caixaSaldo">
-          <h3 id="textoSaldo">Total a receber: R$ 0,00</h3>
-        </div>
+        <h2>💰 Meus Ganhos</h2>
+        <div id="caixaGanhos"></div>
       </div>
     </div>
 
-    <button class="botaoNotificacao" onclick="pedirPermissaoNotificacao()">🔔 HABILITAR NOTIFICAÇÕES PUSH</button>
-
-    <a target="_blank" href="https://wa.me/5532999231697?text=Olá! Sou um motoboy da Motoflash e gostaria de falar sobre meus ganhos!">
-      <button class="botaoZap">💬 Falar com o dono pelo WhatsApp</button>
+    <a href="https://wa.me/5532999231697" target="_blank">
+      <button class="botaoZap">💬 CONTATO COM O DONO</button>
     </a>
   </div>
 
 <script>
 const TAXA_DA_EMPRESA = 0.20;
-const VAPID_KEY = "BKHK_NSX_ij-TYhtNquJj1qKzR-YbCrjLJfeZI4EcXzUrt-V5B-vljPj_mV_hXcNEMShkj1LBifMDD26GWZDtik";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBD9qiDcnYQJDGn850KUkMpiBatuP0DWT8",
@@ -88,13 +81,11 @@ const firebaseConfig = {
   messagingSenderId: "709365607477",
   appId: "1:709365607477:web:5a83bf82fafef1ca9e957c"
 };
-
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-const messaging = firebase.messaging();
-let uidMotoboyLogado = "";
-let nomeMotoboy = "";
+let usuarioLogado;
+let nomeMotoboy;
 
 function formatarDataHora(timestamp){
   if(!timestamp) return "Sem data registrada (pedido antigo)";
@@ -102,14 +93,26 @@ function formatarDataHora(timestamp){
   return data.toLocaleString('pt-BR');
 }
 
-auth.onAuthStateChanged(usuario => {
-  if(usuario){
-    uidMotoboyLogado = usuario.uid;
-    nomeMotoboy = usuario.displayName || usuario.email;
-    carregarTudo();
-  }else{
+function ordenarLista(pedidosArray){
+  return pedidosArray.sort((a,b)=>{
+    const dataA = a.dados.dataCriacao ? a.dados.dataCriacao.toDate().getTime() : 0;
+    const dataB = b.dados.dataCriacao ? b.dados.dataCriacao.toDate().getTime() : 0;
+    return dataB - dataA;
+  })
+}
+
+auth.onAuthStateChanged(async(user)=>{
+  if(!user){
     window.location.href = "index.html";
+    return;
   }
+  usuarioLogado = user.uid;
+  const perfil = await db.collection("usuarios").doc(usuarioLogado).get();
+  nomeMotoboy = perfil.data().nome;
+  carregarDisponiveis();
+  carregarMeusAceitos();
+  carregarMeusEntregues();
+  carregarGanhos();
 })
 
 function trocarAba(nomeAba){
@@ -119,130 +122,123 @@ function trocarAba(nomeAba){
   document.getElementById("areaMeusAceitos").classList.add("oculto");
   document.getElementById("areaMeusEntregues").classList.add("oculto");
   document.getElementById("areaGanhos").classList.add("oculto");
-  if(nomeAba === "disponiveis"){
-    document.getElementById("areaDisponiveis").classList.remove("oculto");
-  }else if(nomeAba === "meusAceitos"){
-    document.getElementById("areaMeusAceitos").classList.remove("oculto");
-  }else if(nomeAba === "meusEntregues"){
-    document.getElementById("areaMeusEntregues").classList.remove("oculto");
-  }else if(nomeAba === "ganhos"){
-    document.getElementById("areaGanhos").classList.remove("oculto");
-  }
+  if(nomeAba === "disponiveis") document.getElementById("areaDisponiveis").classList.remove("oculto");
+  if(nomeAba === "meusAceitos") document.getElementById("areaMeusAceitos").classList.remove("oculto");
+  if(nomeAba === "meusEntregues") document.getElementById("areaMeusEntregues").classList.remove("oculto");
+  if(nomeAba === "ganhos") document.getElementById("areaGanhos").classList.remove("oculto");
 }
 
-async function pedirPermissaoNotificacao(){
-  try{
-    const permissao = await Notification.requestPermission();
-    if(permissao === "granted"){
-      const registroSW = await navigator.serviceWorker.register('/motoflash/firebase-messaging-sw.js');
-      const token = await messaging.getToken({
-        vapidKey: VAPID_KEY,
-        serviceWorkerRegistration: registroSW
-      });
-      console.log("Token FCM:", token);
-      await db.collection("usuarios").doc(uidMotoboyLogado).update({fcmToken: token});
-      alert("✅ Notificações habilitadas! Token salvo no Firestore!");
-    }else if(permissao === "denied"){
-      alert("❌ Permissão NEGADA! Vá nas configurações do Chrome para liberar notificações!");
-    }else{
-      alert("⚠️ Permissão ainda não foi definida!");
-    }
-  }catch(erro){
-    console.error("Erro na notificação:", erro);
-    alert("❌ ERRO: " + erro.message);
-  }
-}
-
-function carregarTudo(){
+function carregarDisponiveis(){
   db.collection("pedidos").where("status","==","confirmado").onSnapshot(snap=>{
-    let html = "";
-    if(snap.empty) html = `<div class="semDados">Nenhum pedido disponível no momento!</div>`;
+    let listaPedidos = [];
     snap.forEach(doc=>{
-      const p = doc.data();
-      const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+      listaPedidos.push({id: doc.id, dados: doc.data()});
+    })
+    ordenarLista(listaPedidos);
+    let html = "";
+    listaPedidos.forEach(item=>{
+      const p = item.dados;
+      const valorReceber = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
-      <div class="pedido">
-        <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
-        <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
-        <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
-        <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
-        <p><strong>Valor que você recebe:</strong> R$ ${valorMotoboy.toFixed(2).replace(".",",")}</p>
-        <button class="btnAceitar" onclick="aceitarPedido('${doc.id}')">✅ ACEITAR PEDIDO</button>
-      </div>
+        <div class="pedido">
+          <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
+          <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
+          <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
+          <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || "Não informado"}</p>
+          <p><strong>💸 Valor a receber:</strong> R$ ${valorReceber.toFixed(2).replace(".",",")}</p>
+          <button class="btnAceitar" onclick="aceitarPedido('${item.id}')">✅ ACEITAR PEDIDO</button>
+        </div>
       `;
     })
+    if(listaPedidos.length === 0) html = `<div class="semDados">Nenhum pedido disponível no momento!</div>`;
     document.getElementById("listaDisponiveis").innerHTML = html;
   })
+}
 
-  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").onSnapshot(snap=>{
-    let html = "";
-    if(snap.empty) html = `<div class="semDados">Você ainda não tem pedidos aceitos!</div>`;
+function carregarMeusAceitos(){
+  db.collection("pedidos").where("idMotoboy","==",usuarioLogado).where("status","==","aceito").onSnapshot(snap=>{
+    let listaPedidos = [];
     snap.forEach(doc=>{
-      const p = doc.data();
-      const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+      listaPedidos.push({id: doc.id, dados: doc.data()});
+    })
+    ordenarLista(listaPedidos);
+    let html = "";
+    listaPedidos.forEach(item=>{
+      const p = item.dados;
+      const valorReceber = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
-      <div class="pedido">
-        <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
-        <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
-        <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
-        <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
-        <p><strong>Valor a receber:</strong> R$ ${valorMotoboy.toFixed(2).replace(".",",")}</p>
-        <button class="btnEntregue" onclick="marcarEntregue('${doc.id}')">✅ MARCAR COMO ENTREGUE</button>
-      </div>
+        <div class="pedido">
+          <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
+          <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
+          <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
+          <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || "Não informado"}</p>
+          <p><strong>💸 Valor a receber:</strong> R$ ${valorReceber.toFixed(2).replace(".",",")}</p>
+          <button class="btnEntregue" onclick="marcarEntregue('${item.id}')">🚚 MARCAR COMO ENTREGUE</button>
+        </div>
       `;
     })
+    if(listaPedidos.length === 0) html = `<div class="semDados">Você não tem pedidos aceitos!</div>`;
     document.getElementById("listaMeusAceitos").innerHTML = html;
   })
+}
 
-  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","entregue").onSnapshot(snap=>{
-    let html = "";
-    if(snap.empty) html = `<div class="semDados">Você ainda não tem pedidos entregues!</div>`;
+function carregarMeusEntregues(){
+  db.collection("pedidos").where("idMotoboy","==",usuarioLogado).where("status","==","entregue").onSnapshot(snap=>{
+    let listaPedidos = [];
     snap.forEach(doc=>{
-      const p = doc.data();
-      const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+      listaPedidos.push({id: doc.id, dados: doc.data()});
+    })
+    ordenarLista(listaPedidos);
+    let html = "";
+    listaPedidos.forEach(item=>{
+      const p = item.dados;
+      const valorReceber = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
       html += `
-      <div class="pedido">
-        <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
-        <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
-        <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
-        <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || p.endereco || "Não informado"}</p>
-        <p><strong>Valor a receber:</strong> R$ ${valorMotoboy.toFixed(2).replace(".",",")}</p>
-      </div>
+        <div class="pedido">
+          <p>✅ ENTREGUE!</p>
+          <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
+          <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
+          <p><strong>📍 Ponto de Saída:</strong> ${p.enderecoSaida || "Não informado"}</p>
+          <p><strong>🎯 Ponto de Destino:</strong> ${p.enderecoDestino || "Não informado"}</p>
+          <p><strong>💸 Valor recebível:</strong> R$ ${valorReceber.toFixed(2).replace(".",",")}</p>
+        </div>
       `;
     })
+    if(listaPedidos.length === 0) html = `<div class="semDados">Você ainda não finalizou nenhuma entrega!</div>`;
     document.getElementById("listaMeusEntregues").innerHTML = html;
   })
+}
 
-  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).onSnapshot(snap=>{
-    let totalGanhos = 0;
+function carregarGanhos(){
+  db.collection("pedidos").where("idMotoboy","==",usuarioLogado).where("status","==","entregue").onSnapshot(snap=>{
+    let total = 0;
     snap.forEach(doc=>{
       const p = doc.data();
-      if( (p.status === "aceito" || p.status === "entregue") && p.pagoParaMotoboy !== true ){
-        const valorMotoboy = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
-        totalGanhos += valorMotoboy;
-      }
+      total += Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
     })
-    document.getElementById("textoSaldo").innerText = `Total a receber: R$ ${totalGanhos.toFixed(2).replace(".",",")}`;
+    document.getElementById("caixaGanhos").innerHTML = `
+      <div class="caixaSaldo">
+        <h2>💸 Total a receber</h2>
+        <h1>R$ ${total.toFixed(2).replace(".",",")}</h1>
+      </div>
+    `;
   })
 }
 
 async function aceitarPedido(idPedido){
   await db.collection("pedidos").doc(idPedido).update({
     status: "aceito",
-    idMotoboy: uidMotoboyLogado,
+    idMotoboy: usuarioLogado,
     motoboyNome: nomeMotoboy
   })
-  alert("PEDIDO ACEITO!!! Agora você pode ir fazer a entrega!");
+  alert("✅ Você aceitou o pedido! Agora faça a entrega e depois marque como entregue!");
 }
 
 async function marcarEntregue(idPedido){
-  const confirmar = confirm("Confirma que já ENTREGOU esse pedido?");
-  if(!confirmar) return;
   await db.collection("pedidos").doc(idPedido).update({
-    status: "entregue",
-    motoboyNome: nomeMotoboy
+    status: "entregue"
   })
-  alert("PEDIDO MARCADO COMO ENTREGUE!!! Agora ele vai aparecer na aba 🚚 Meus Entregues!");
+  alert("✅ Pedido marcado como ENTREGUE! Parabéns pela entrega!");
 }
 </script>
 </body>
