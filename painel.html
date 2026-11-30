@@ -154,7 +154,7 @@ async function pedirPermissaoNotificacao(){
 }
 
 function carregarTudo(){
-  db.collection("pedidos").where("status","==","confirmado").orderBy("dataCriacao","desc").onSnapshot(snap=>{
+  db.collection("pedidos").where("status","==","confirmado").onSnapshot(snap=>{
     let html = "";
     if(snap.empty) html = `<div class="semDados">Nenhum pedido disponível no momento!</div>`;
     snap.forEach(doc=>{
@@ -174,7 +174,7 @@ function carregarTudo(){
     document.getElementById("listaDisponiveis").innerHTML = html;
   })
 
-  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").orderBy("dataCriacao","desc").onSnapshot(snap=>{
+  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","aceito").onSnapshot(snap=>{
     let html = "";
     if(snap.empty) html = `<div class="semDados">Você ainda não tem pedidos aceitos!</div>`;
     snap.forEach(doc=>{
@@ -194,7 +194,7 @@ function carregarTudo(){
     document.getElementById("listaMeusAceitos").innerHTML = html;
   })
 
-  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","entregue").orderBy("dataCriacao","desc").onSnapshot(snap=>{
+  db.collection("pedidos").where("idMotoboy","==",uidMotoboyLogado).where("status","==","entregue").onSnapshot(snap=>{
     let html = "";
     if(snap.empty) html = `<div class="semDados">Você ainda não tem pedidos entregues!</div>`;
     snap.forEach(doc=>{
