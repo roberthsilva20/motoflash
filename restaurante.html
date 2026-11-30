@@ -9,134 +9,289 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
-    body { background:#f4f4f4; padding:20px; }
-    .caixa { background:white; padding:20px; border-radius:12px; max-width:600px; margin:0 auto; }
-    .botoesAbas { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
-    .botaoAba { flex:1; padding:12px; border:none; border-radius:8px; font-weight:bold; font-size:12px; }
-    .botaoAbaAtivo { background:#222; color:white; }
-    button { padding:10px 14px; border:none; border-radius:6px; margin:5px 0; }
-    .botaoEnviar { background:#28a745; color:white; font-weight:bold; }
-    .pedido { border:1px solid #ddd; padding:12px; border-radius:8px; margin:10px 0; }
-    .statusEntregue { background:#c3e6cb; color:#155724; padding:5px; border-radius:5px; display:inline-block; font-weight:bold; }
-    .statusAceito { background:#fff3cd; color:#856404; padding:5px; border-radius:5px; display:inline-block; font-weight:bold; }
-    .statusConfirmado { background:#ffeeba; color:#724c00; padding:5px; border-radius:5px; display:inline-block; font-weight:bold; }
-    .statusAguardando { background:#cce5ff; color:#004085; padding:5px; border-radius:5px; display:inline-block; font-weight:bold; }
-    .aba { display:none; }
-    .abaAtiva { display:block; }
-    input, textarea { width:100%; padding:10px; margin:8px 0; border:1px solid #ccc; border-radius:6px; }
+    body { background:#f4f4f4; padding:15px; }
+    header { background:#111; color:white; padding:16px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; }
+    .botaoSair { background:#ef4444; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; }
+    .avisoPix { background:#fef9c3; padding:12px; border-radius:8px; margin-bottom:15px; }
+    .card { background:white; padding:15px; border-radius:10px; margin-bottom:15px; }
+    h2 { margin-bottom:12px; font-size:18px; }
+    input, textarea { width:100%; padding:12px; margin:8px 0; border:1px solid #ddd; border-radius:8px; font-size:16px; }
+    .botaoCriar { width:100%; padding:14px; border:none; border-radius:8px; background:#22c55e; color:white; font-weight:bold; font-size:17px; margin-top:10px; }
+    .botaoCopiar { background:#22c55e; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; }
+    .botaoZap { width:100%; padding:12px; border:none; border-radius:8px; background:#25d366; color:white; font-weight:bold; font-size:16px; margin-bottom:15px; }
+    .abas { display:flex; gap:8px; margin-bottom:15px; flex-wrap:wrap; }
+    .aba-btn { flex:1; min-width:110px; padding:10px; border:none; border-radius:8px; background:white; font-weight:bold; }
+    .aba-btn.ativo { background:#22c55e; color:white; }
+    .pedido { border:1px solid #ddd; border-radius:8px; padding:12px; margin-bottom:10px; }
+    .oculto { display:none !important; }
+    .semdado { text-align:center; color:#777; padding:20px; }
   </style>
 </head>
 <body>
-<div class="caixa">
-  <h2>🍽️ Painel do Restaurante</h2>
-  <div class="botoesAbas">
-    <button class="botaoAba botaoAbaAtivo" onclick="trocarAba(event, 'novoPedido')">📝 Novo Pedido</button>
-    <button class="botaoAba" onclick="trocarAba(event, 'meusPedidos')">📦 Meus Pedidos</button>
+  <header>
+    <h1>🍽️ Painel do Restaurante</h1>
+    <button class="botaoSair" onclick="sairConta()">Sair</button>
+  </header>
+
+  <a href="https://wa.me/5532999231697" target="_blank">
+    <button class="botaoZap">💬 SUPORTE WHATSAPP</button>
+  </a>
+
+  <div class="card">
+    <h2>📦 Novo Pedido de Entrega</h2>
+    <div class="avisoPix">
+      <p><strong>⚠️ Valor mínimo da entrega: R$ 7,00</strong></p>
+      <p><strong>💳 Chave PIX para pagamento:</strong> 35377564000122</p>
+      <button class="botaoCopiar" onclick="copiarPix()">Copiar</button>
+    </div>
+    <input type="text" id="valorTotal" placeholder="Valor total da entrega (R$)">
+    <textarea id="enderecoDestino" placeholder="🎯 Endereço de ENTREGA para o cliente"></textarea>
+    <textarea id="observacao" placeholder="Observação (opcional)"></textarea>
+    <button class="botaoCriar" onclick="criarNovoPedido()">Criar Pedido</button>
   </div>
 
-  <div id="abaNovoPedido" class="aba abaAtiva">
-    <h3>Criar novo pedido</h3>
-    <label>Endereço da entrega:</label>
-    <textarea id="enderecoEntrega" placeholder="Digite o endereço completo da entrega"></textarea>
-    <label>Valor total do pedido:</label>
-    <input type="number" step="0.01" id="valorTotal" placeholder="Ex: 50.00">
-    <button class="botaoEnviar" onclick="enviarPedido()">📤 ENVIAR PEDIDO</button>
+  <div class="abas">
+    <button class="aba-btn ativo" onclick="trocarAba('novos')">📥 Pedidos Novos</button>
+    <button class="aba-btn" onclick="trocarAba('aceitos')">✅ Pedidos Aceitos</button>
+    <button class="aba-btn" onclick="trocarAba('entregues')">🚚 Pedidos Entregues</button>
   </div>
 
-  <div id="abaMeusPedidos" class="aba">
-    <h3>Meus Pedidos</h3>
-    <div id="listaMeusPedidos"></div>
+  <div id="areaNovos">
+    <div class="card">
+      <h2>📥 Meus Pedidos Novos</h2>
+      <div id="listaNovos">
+        <p>Carregando...</p>
+      </div>
+    </div>
   </div>
-</div>
+
+  <div id="areaAceitos" class="oculto">
+    <div class="card">
+      <h2>✅ Pedidos já aceitos por motoboy</h2>
+      <div id="listaAceitos">
+        <p>Carregando...</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="areaEntregues" class="oculto">
+    <div class="card">
+      <h2>🚚 Pedidos já entregues!</h2>
+      <div id="listaEntregues">
+        <p>Carregando...</p>
+      </div>
+    </div>
+  </div>
 
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyBD9qiDcnYQJDGn850KUkMpiBatuP0DWT8",
-  authDomain: "motoflash-b1396.firebaseapp.com",
-  projectId: "motoflash-b1396",
-  storageBucket: "motoflash-b1396.firebasestorage.app",
-  messagingSenderId: "709365607477",
-  appId: "1:709365607477:web:5a83bf82fafef1ca9e957c"
-};
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const auth = firebase.auth();
-let usuarioLogado;
+    const firebaseConfig = {
+      apiKey: "AIzaSyBD9qiDcnYQJDGn850KUkMpiBatuP0DWT8",
+      authDomain: "motoflash-b1396.firebaseapp.com",
+      projectId: "motoflash-b1396",
+      storageBucket: "motoflash-b1396.firebasestorage.app",
+      messagingSenderId: "709365607477",
+      appId: "1:709365607477:web:5a83bf82fafef1ca9e957c"
+    };
 
-function formatarDataHora(timestamp){
-  if(!timestamp) return "Sem data registrada";
-  const data = timestamp.toDate();
-  return data.toLocaleString('pt-BR');
-}
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    let idRestauranteLogado = "";
+    let nomeRestaurante = "";
+    let enderecoSaidaFixo = "";
+    const chavePix = "35377564000122";
 
-function trocarAba(event, nomeAba){
-  document.querySelectorAll(".aba").forEach(el=>el.classList.remove("abaAtiva"));
-  document.querySelectorAll(".botaoAba").forEach(el=>el.classList.remove("botaoAbaAtivo"));
-  event.target.classList.add("botaoAbaAtivo");
-  if(nomeAba === "novoPedido"){
-    document.getElementById("abaNovoPedido").classList.add("abaAtiva");
-  }else if(nomeAba === "meusPedidos"){
-    document.getElementById("abaMeusPedidos").classList.add("abaAtiva");
-    carregarMeusPedidos();
-  }
-}
-
-auth.onAuthStateChanged(async (user)=>{
-  if(!user){
-    window.location.href="index.html";
-    return;
-  }
-  const docUsuario = await db.collection("usuarios").doc(user.uid).get();
-  usuarioLogado = docUsuario.data();
-  carregarMeusPedidos();
-})
-
-async function enviarPedido(){
-  const endereco = document.getElementById("enderecoEntrega").value.trim();
-  const valor = parseFloat(document.getElementById("valorTotal").value);
-  if(!endereco || !valor){
-    alert("Preencha todos os campos!");
-    return;
-  }
-  await db.collection("pedidos").add({
-    idRestaurante: usuarioLogado.uid,
-    restauranteNome: usuarioLogado.nomeRestaurante,
-    endereco: endereco,
-    valorTotal: valor,
-    status: "aguardando-aprovacao",
-    dataCriacao: firebase.firestore.FieldValue.serverTimestamp()
-  })
-  alert("Pedido enviado com sucesso, aguarde a aprovação do dono!");
-  document.getElementById("enderecoEntrega").value = "";
-  document.getElementById("valorTotal").value = "";
-}
-
-async function carregarMeusPedidos(){
-  const snap = await db.collection("pedidos").where("idRestaurante","==",usuarioLogado.uid).orderBy("dataCriacao","desc").get();
-  let html = "";
-  snap.forEach(doc=>{
-    const p = doc.data();
-    let textoStatus;
-    if(p.status === "entregue"){
-      textoStatus = `<span class="statusEntregue">✅ ENTREGUE</span>`;
-    }else if(p.status === "aceito"){
-      textoStatus = `<span class="statusAceito">⚠️ ACEITO PELO MOTOBOY</span>`;
-    }else if(p.status === "confirmado"){
-      textoStatus = `<span class="statusConfirmado">🟡 LIBERADO, AGUARDANDO MOTOBOY ACEITAR</span>`;
-    }else{
-      textoStatus = `<span class="statusAguardando">⏳ AGUARDANDO APROVAÇÃO DO DONO</span>`;
+    function valorSeguro(valor){
+      const v = Number(valor || 0);
+      return v.toFixed(2).replace(".",",");
     }
-    html += `
-    <div class="pedido">
-      <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
-      <p><strong>Status:</strong> ${textoStatus}</p>
-      <p><strong>Endereço da entrega:</strong> ${p.endereco}</p>
-      <p><strong>Valor Total:</strong> R$ ${p.valorTotal.toFixed(2).replace(".",",")}</p>
-    </div>
-    `;
-  })
-  document.getElementById("listaMeusPedidos").innerHTML = html;
-}
+
+    function formatarDataHora(timestamp){
+      if(!timestamp) return "Sem data registrada (pedido antigo)";
+      const data = timestamp.toDate();
+      return data.toLocaleString('pt-BR');
+    }
+
+    auth.onAuthStateChanged(async (user)=>{
+      if(!user){
+        window.location.href = "index.html";
+        return;
+      }
+      idRestauranteLogado = user.uid;
+      const dadosPerfil = await db.collection("usuarios").doc(idRestauranteLogado).get();
+      const perfil = dadosPerfil.data();
+      nomeRestaurante = perfil.nomeRestaurante || user.displayName || user.email;
+      enderecoSaidaFixo = perfil.enderecoRestaurante;
+      carregarPedidosNovos();
+      carregarPedidosAceitos();
+      carregarPedidosEntregues();
+    })
+
+    function sairConta(){
+      auth.signOut().then(()=>{
+        window.location.href = "index.html";
+      })
+    }
+
+    function copiarPix(){
+      navigator.clipboard.writeText(chavePix);
+      alert("Chave PIX copiada!");
+    }
+
+    function criarNovoPedido(){
+      const valorDigitado = document.getElementById("valorTotal").value.replace(",",".");
+      const valorTotal = Number(valorDigitado);
+      const enderecoDestino = document.getElementById("enderecoDestino").value.trim();
+      const observacao = document.getElementById("observacao").value.trim();
+      if(valorTotal < 7){
+        alert("Valor mínimo é R$7,00!");
+        return;
+      }
+      if(!enderecoDestino){
+        alert("Preencha o endereço de DESTINO do cliente!");
+        return;
+      }
+      if(!enderecoSaidaFixo){
+        alert("ERRO! Seu cadastro NÃO tem o endereço do restaurante salvo! Vá no cadastro e complete os dados do restaurante!");
+        return;
+      }
+      const valorDono = valorTotal * 0.20;
+      const valorMotoboy = valorTotal * 0.80;
+      db.collection("pedidos").add({
+        idRestaurante: idRestauranteLogado,
+        restauranteNome: nomeRestaurante,
+        enderecoSaida: enderecoSaidaFixo,
+        enderecoDestino: enderecoDestino,
+        valorTotal: valorTotal,
+        valorDono: valorDono,
+        valorMotoboy: valorMotoboy,
+        status: "aguardando-aprovacao",
+        pagoParaMotoboy: false,
+        dataCriacao: firebase.firestore.FieldValue.serverTimestamp(),
+        observacao: observacao
+      }).then(()=>{
+        alert("Pedido criado com sucesso! Agora espere o dono confirmar o PIX!");
+        document.getElementById("valorTotal").value = "";
+        document.getElementById("enderecoDestino").value = "";
+        document.getElementById("observacao").value = "";
+      }).catch((erro)=>{
+        alert("Erro ao criar pedido: " + erro.message);
+      })
+    }
+
+    function trocarAba(nomeAba){
+      document.querySelectorAll(".aba-btn").forEach(botao=>botao.classList.remove("ativo"));
+      event.target.classList.add("ativo");
+      document.getElementById("areaNovos").classList.add("oculto");
+      document.getElementById("areaAceitos").classList.add("oculto");
+      document.getElementById("areaEntregues").classList.add("oculto");
+      if(nomeAba === "novos"){
+        document.getElementById("areaNovos").classList.remove("oculto");
+      }else if(nomeAba === "aceitos"){
+        document.getElementById("areaAceitos").classList.remove("oculto");
+      }else if(nomeAba === "entregues"){
+        document.getElementById("areaEntregues").classList.remove("oculto");
+      }
+    }
+
+    function carregarPedidosNovos(){
+      db.collection("pedidos").where("idRestaurante","==",idRestauranteLogado).where("status","==","aguardando-aprovacao").onSnapshot((snap)=>{
+        let listaPedidos = [];
+        snap.forEach(doc=>{
+          listaPedidos.push({id: doc.id, dados: doc.data()});
+        })
+        listaPedidos.sort((a,b)=>{
+          const dataA = a.dados.dataCriacao ? a.dados.dataCriacao.toDate().getTime() : 0;
+          const dataB = b.dados.dataCriacao ? b.dados.dataCriacao.toDate().getTime() : 0;
+          return dataB - dataA;
+        })
+        let html = "";
+        listaPedidos.forEach(item=>{
+          const p = item.dados;
+          let textoStatus = "⏳ AGUARDANDO APROVAÇÃO DO DONO";
+          html += `
+            <div class="pedido">
+              <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
+              <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
+              <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
+              <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
+              <p><strong>Observação:</strong> ${p.observacao || "Sem observação"}</p>
+              <p><strong>Status:</strong> ${textoStatus}</p>
+            </div>
+          `;
+        })
+        if(html === "") html = `<div class="semdado">Nenhum pedido novo!</div>`;
+        document.getElementById("listaNovos").innerHTML = html;
+      })
+    }
+
+    function carregarPedidosAceitos(){
+      db.collection("pedidos").where("idRestaurante","==",idRestauranteLogado).where("status","in",["aceito","confirmado"]).onSnapshot((snap)=>{
+        let listaPedidos = [];
+        snap.forEach(doc=>{
+          listaPedidos.push({id: doc.id, dados: doc.data()});
+        })
+        listaPedidos.sort((a,b)=>{
+          const dataA = a.dados.dataCriacao ? a.dados.dataCriacao.toDate().getTime() : 0;
+          const dataB = b.dados.dataCriacao ? b.dados.dataCriacao.toDate().getTime() : 0;
+          return dataB - dataA;
+        })
+        let html = "";
+        listaPedidos.forEach(item=>{
+          const p = item.dados;
+          let textoStatus;
+          if(p.status === "confirmado"){
+            textoStatus = "🟡 LIBERADO, AGUARDANDO MOTOBOY ACEITAR";
+          }else if(p.status === "aceito"){
+            textoStatus = "⚠️ ACEITO PELO MOTOBOY";
+          }else{
+            textoStatus = p.status;
+          }
+          html += `
+            <div class="pedido">
+              <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
+              <p><strong>🏍️ Motoboy:</strong> ${p.motoboyNome || "Ainda sem motoboy definido"}</p>
+              <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
+              <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
+              <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
+              <p><strong>Status:</strong> ${textoStatus}</p>
+            </div>
+          `;
+        })
+        if(html === "") html = `<div class="semdado">Nenhum pedido aceito!</div>`;
+        document.getElementById("listaAceitos").innerHTML = html;
+      })
+    }
+
+    function carregarPedidosEntregues(){
+      db.collection("pedidos").where("idRestaurante","==",idRestauranteLogado).where("status","==","entregue").onSnapshot((snap)=>{
+        let listaPedidos = [];
+        snap.forEach(doc=>{
+          listaPedidos.push({id: doc.id, dados: doc.data()});
+        })
+        listaPedidos.sort((a,b)=>{
+          const dataA = a.dados.dataCriacao ? a.dados.dataCriacao.toDate().getTime() : 0;
+          const dataB = b.dados.dataCriacao ? b.dados.dataCriacao.toDate().getTime() : 0;
+          return dataB - dataA;
+        })
+        let html = "";
+        listaPedidos.forEach(item=>{
+          const p = item.dados;
+          html += `
+            <div class="pedido">
+              <p><strong>✅ ENTREGUE!</strong></p>
+              <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
+              <p><strong>🏍️ Motoboy:</strong> ${p.motoboyNome}</p>
+              <p><strong>📍 Saída:</strong> ${p.enderecoSaida}</p>
+              <p><strong>🎯 Destino:</strong> ${p.enderecoDestino}</p>
+              <p><strong>Valor total:</strong> R$ ${valorSeguro(p.valorTotal)}</p>
+            </div>
+          `;
+        })
+        if(html === "") html = `<div class="semdado">Nenhum pedido entregue ainda!</div>`;
+        document.getElementById("listaEntregues").innerHTML = html;
+      })
+    }
 </script>
 </body>
 </html>
