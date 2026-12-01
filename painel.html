@@ -156,20 +156,13 @@ async function enviarSolicitacao(){
     .get();
   snapshotPedidos.forEach(doc=>{
     const p = doc.data();
-    const valorPedido = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
-    saldoAtual += valorPedido;
+    if(p.pagoParaMotoboy !== true){
+      const valorPedido = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+      saldoAtual += valorPedido;
+    }
   })
 
-  const snapshotPagamentos = await db.collection("pagamentosRealizados")
-    .where("idMotoboy","==",usuarioLogado)
-    .get();
-  let totalJaPago = 0;
-  snapshotPagamentos.forEach(doc=>{
-    const pg = doc.data();
-    totalJaPago += Number(pg.valorPago);
-  })
-
-  saldoDisponivelSaque = saldoAtual - totalJaPago;
+  saldoDisponivelSaque = saldoAtual;
   if(saldoDisponivelSaque < 0) saldoDisponivelSaque = 0;
 
   if(saldoDisponivelSaque <= 0){
@@ -324,24 +317,17 @@ async function carregarGanhos(){
     .where("idMotoboy","==",usuarioLogado)
     .where("status","==","entregue")
     .get();
-  let totalGanhosBruto = 0;
+  let totalPendente = 0;
+  let totalJaPago = 0;
   snapPedidos.forEach(doc=>{
     const p = doc.data();
     const valorPedido = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
-    totalGanhosBruto += valorPedido;
+    if(p.pagoParaMotoboy === true){
+      totalJaPago += valorPedido;
+    }else{
+      totalPendente += valorPedido;
+    }
   })
-
-  const snapPagamentos = await db.collection("pagamentosRealizados")
-    .where("idMotoboy","==",usuarioLogado)
-    .get();
-  let totalJaPago = 0;
-  snapPagamentos.forEach(doc=>{
-    const pg = doc.data();
-    totalJaPago += Number(pg.valorPago);
-  })
-
-  let totalPendente = totalGanhosBruto - totalJaPago;
-  if(totalPendente < 0) totalPendente = 0;
 
   saldoDisponivelSaque = totalPendente;
   document.getElementById("valorPendente").innerText = "R$ " + totalPendente.toFixed(2).replace(".",",");
