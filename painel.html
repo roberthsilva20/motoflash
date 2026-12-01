@@ -20,9 +20,11 @@
     .pedido p { margin:5px 0; }
     .btnAceitar { width:100%; padding:11px; border:none; border-radius:8px; background:#22c55e; color:white; font-weight:bold; margin-top:8px; }
     .btnEntregue { width:100%; padding:11px; border:none; border-radius:8px; background:#007bff; color:white; font-weight:bold; margin-top:8px; }
+    .btnSolicitar { width:100%; padding:11px; border:none; border-radius:8px; background:#f59e0b; color:white; font-weight:bold; margin-top:8px; }
     .caixaSaldoPendente { background:#fff3cd; padding:15px; border-radius:10px; text-align:center; margin-bottom:15px; }
     .caixaSaldoPago { background:#d4edda; padding:15px; border-radius:10px; text-align:center; }
     .botaoZap { width:100%; padding:13px; border:none; border-radius:8px; background:#25D366; color:white; font-weight:bold; font-size:16px; margin-top:20px; }
+    input, textarea { width:100%; padding:12px; margin:8px 0; border:1px solid #ddd; border-radius:8px; font-size:16px; }
     .oculto { display:none !important; }
     .semDados { text-align:center; color:#777; padding:30px 0; }
   </style>
@@ -36,6 +38,7 @@
       <button class="aba" onclick="trocarAba('meusAceitos')">✅ Meus Aceitos</button>
       <button class="aba" onclick="trocarAba('meusEntregues')">🚚 Meus Entregues</button>
       <button class="aba" onclick="trocarAba('ganhos')">💰 Meus Ganhos</button>
+      <button class="aba" onclick="trocarAba('saque')">💸 SOLICITAR SAQUE</button>
     </div>
 
     <div id="areaDisponiveis">
@@ -72,6 +75,17 @@
       </div>
     </div>
 
+    <div id="areaSaque" class="oculto">
+      <div class="card">
+        <h2>💸 SOLICITAR SAQUE</h2>
+        <p><strong>Seu saldo disponível para solicitação:</strong> <span id="saldoSaque">R$ 0,00</span></p>
+        <input type="text" id="chavePix" placeholder="Digite a sua chave PIX">
+        <input type="text" id="tipoChavePix" placeholder="Tipo da chave: CPF / E‑mail / Telefone / Chave aleatória">
+        <textarea id="observacaoSaque" placeholder="DIGITE SEU NOME COMPLETO AQUI!"></textarea>
+        <button class="btnSolicitar" onclick="enviarSolicitacaoSaque()">✅ ENVIAR SOLICITAÇÃO DE SAQUE PARA O DONO</button>
+      </div>
+    </div>
+
     <a href="https://wa.me/5532999231697" target="_blank">
       <button class="botaoZap">💬 CONTATO COM O DONO</button>
     </a>
@@ -93,6 +107,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 let usuarioLogado;
 let nomeMotoboy;
+let saldoDisponivelSaque = 0;
 
 function formatarDataHora(timestamp){
   if(!timestamp) return "Sem data registrada (pedido antigo)";
@@ -129,6 +144,7 @@ function trocarAba(nomeAba){
   document.getElementById("areaMeusAceitos").classList.add("oculto");
   document.getElementById("areaMeusEntregues").classList.add("oculto");
   document.getElementById("areaGanhos").classList.add("oculto");
+  document.getElementById("areaSaque").classList.add("oculto");
   if(nomeAba === "disponiveis"){
     document.getElementById("areaDisponiveis").classList.remove("oculto");
     carregarDisponiveis();
@@ -144,6 +160,9 @@ function trocarAba(nomeAba){
   if(nomeAba === "ganhos"){
     document.getElementById("areaGanhos").classList.remove("oculto");
     carregarGanhos();
+  }
+  if(nomeAba === "saque"){
+    document.getElementById("areaSaque").classList.remove("oculto");
   }
 }
 
@@ -246,9 +265,39 @@ function carregarGanhos(){
           totalPago += valorPedido;
         }
       })
+      saldoDisponivelSaque = totalPendente;
       document.getElementById("valorPendente").innerText = "R$ " + totalPendente.toFixed(2).replace(".",",");
       document.getElementById("valorPago").innerText = "R$ " + totalPago.toFixed(2).replace(".",",");
+      document.getElementById("saldoSaque").innerText = "R$ " + saldoDisponivelSaque.toFixed(2).replace(".",",");
     })
+}
+
+async function enviarSolicitacaoSaque(){
+  const chavePix = document.getElementById("chavePix").value.trim();
+  const tipoChavePix = document.getElementById("tipoChavePix").value.trim();
+  const observacaoSaque = document.getElementById("observacaoSaque").value.trim();
+  if(!chavePix || !tipoChavePix || !observacaoSaque){
+    alert("Preencha a chave PIX, o tipo da chave e o seu nome completo!");
+    return;
+  }
+  if(saldoDisponivelSaque <= 0){
+    alert("Você não tem saldo disponível para solicitar saque!");
+    return;
+  }
+  await db.collection("solicitacoesSaque").add({
+    idMotoboy: usuarioLogado,
+    nomeMotoboy: nomeMotoboy,
+    nomeCompletoPix: observacaoSaque,
+    valorSolicitado: saldoDisponivelSaque,
+    chavePix: chavePix,
+    tipoChavePix: tipoChavePix,
+    statusSaque: "pendente",
+    dataSolicitacao: firebase.firestore.FieldValue.serverTimestamp()
+  })
+  alert("✅ SOLICITAÇÃO DE SAQUE ENVIADA COM SUCESSO PARA O DONO!");
+  document.getElementById("chavePix").value = "";
+  document.getElementById("tipoChavePix").value = "";
+  document.getElementById("observacaoSaque").value = "";
 }
 
 async function aceitarPedido(idPedido){
