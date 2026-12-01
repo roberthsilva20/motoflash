@@ -126,17 +126,20 @@ function ordenarLista(pedidosArray){
 }
 
 async function enviarSolicitacao(){
+  console.log("✅ Função enviarSolicitacao foi chamada!");
   const chavePix = document.getElementById("chavePix").value.trim();
   const tipoChavePix = document.getElementById("tipoChavePix").value.trim();
   const nomeTitular = document.getElementById("nomeTitular").value.trim();
+  
   if(!chavePix || !tipoChavePix || !nomeTitular){
-    alert("Preencha todos os campos!");
+    alert("⚠️ Preencha TODOS os campos!");
     return;
   }
-  if(saldoDisponivelSaque <=0){
-    alert("Sem saldo para saque!");
+  if(saldoDisponivelSaque <= 0){
+    alert("😫 Você ainda NÃO tem saldo disponível para solicitar saque! Precisa finalizar entregas!");
     return;
   }
+
   await db.collection("solicitacoesSaque").add({
     idMotoboy: usuarioLogado,
     nomeMotoboy: nomeMotoboy,
@@ -150,7 +153,7 @@ async function enviarSolicitacao(){
   const caixaStatus = document.getElementById("caixaStatusSaque");
   caixaStatus.className = "avisoVerde";
   caixaStatus.innerHTML = `<h2>✅ SAQUE EFETUADO COM SUCESSO!</h2><p>Valor solicitado: R$ ${saldoDisponivelSaque.toFixed(2).replace(".",",")}</p>`;
-  alert("Solicitação enviada para o dono!");
+  alert("✅ Solicitação enviada para o dono!");
 }
 
 auth.onAuthStateChanged(async(user)=>{
@@ -295,6 +298,7 @@ function carregarGanhos(){
       saldoDisponivelSaque = totalPendente;
       document.getElementById("valorPendente").innerText = "R$ " + totalPendente.toFixed(2).replace(".",",");
       document.getElementById("valorPago").innerText = "R$ " + totalPago.toFixed(2).replace(".",",");
+      document.getElementById("saldoSaque").innerText = "R$ " + saldoDisponivelSaque.toFixed(2).replace(".",",");
     })
 }
 
