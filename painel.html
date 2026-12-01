@@ -84,7 +84,7 @@
         <input type="text" id="chavePix" placeholder="Digite a sua chave PIX">
         <input type="text" id="tipoChavePix" placeholder="Tipo da chave: CPF / E‑mail / Telefone / Chave aleatória">
         <textarea id="nomeTitular" placeholder="DIGITE SEU NOME COMPLETO DO TITULAR DA CONTA!"></textarea>
-        <button class="btnSolicitar" onclick="enviarSolicitacao()">✅ ENVIAR SOLICITAÇÃO DE SAQUE</button>
+        <button id="botaoEnviarSaque" class="btnSolicitar">✅ ENVIAR SOLICITAÇÃO DE SAQUE</button>
       </div>
     </div>
 
@@ -111,6 +111,10 @@ let usuarioLogado;
 let nomeMotoboy;
 let saldoDisponivelSaque = 0;
 
+document.addEventListener('DOMContentLoaded', function(){
+  document.getElementById("botaoEnviarSaque").addEventListener("click", enviarSolicitacao);
+})
+
 function formatarDataHora(timestamp){
   if(!timestamp) return "Sem data registrada (pedido antigo)";
   const data = timestamp.toDate();
@@ -126,12 +130,23 @@ function ordenarLista(pedidosArray){
 }
 
 async function enviarSolicitacao(){
-  console.log("✅ FUNÇÃO ENVIAR SOLICITAÇÃO FOI CHAMADA!");
   const chavePix = document.getElementById("chavePix").value.trim();
   const tipoChavePix = document.getElementById("tipoChavePix").value.trim();
   const nomeTitular = document.getElementById("nomeTitular").value.trim();
 
-  // RECALCULA O SALDO NA HORA DO CLIQUE
+  if(!chavePix){
+    alert("⚠️ Digite a chave PIX!");
+    return;
+  }
+  if(!tipoChavePix){
+    alert("⚠️ Digite o TIPO da chave PIX! Exemplo: CPF");
+    return;
+  }
+  if(!nomeTitular){
+    alert("⚠️ Digite o nome completo do titular!");
+    return;
+  }
+
   let saldoAtual = 0;
   const snapshotPedidos = await db.collection("pedidos")
     .where("idMotoboy","==",usuarioLogado)
@@ -145,23 +160,9 @@ async function enviarSolicitacao(){
     }
   })
   saldoDisponivelSaque = saldoAtual;
-  console.log("Saldo atual calculado na hora do clique: ", saldoDisponivelSaque);
-  
-  // AGORA A VALIDAÇÃO!
-  if(!chavePix){
-    alert("⚠️ Digite a chave PIX!");
-    return;
-  }
-  if(!tipoChavePix){
-    alert("⚠️ Digite o TIPO da chave PIX! Exemplo: CPF");
-    return;
-  }
-  if(!nomeTitular){
-    alert("⚠️ Digite o nome completo do titular!");
-    return;
-  }
+
   if(saldoDisponivelSaque <= 0){
-    alert("😫 Você ainda NÃO tem saldo disponível para solicitar saque! Precisa finalizar entregas!");
+    alert("😫 Você ainda NÃO tem saldo disponível para solicitar saque!");
     return;
   }
 
@@ -178,7 +179,7 @@ async function enviarSolicitacao(){
   const caixaStatus = document.getElementById("caixaStatusSaque");
   caixaStatus.className = "avisoVerde";
   caixaStatus.innerHTML = `<h2>✅ SAQUE ENVIADO COM SUCESSO!</h2><p>Valor solicitado: R$ ${saldoDisponivelSaque.toFixed(2).replace(".",",")}</p>`;
-  alert("✅ Solicitação enviada para o dono! Vá no painel do dono para visualizar a solicitação!");
+  alert("✅ Solicitação enviada para o dono!");
 }
 
 auth.onAuthStateChanged(async(user)=>{
