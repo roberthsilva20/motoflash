@@ -131,7 +131,7 @@ async function enviarSolicitacao(){
   const tipoChavePix = document.getElementById("tipoChavePix").value.trim();
   const nomeTitular = document.getElementById("nomeTitular").value.trim();
 
-  // RECALCULA O SALDO NA HORA DO CLIQUE !!! ESSE ERA O BUG PRINCIPAL
+  // RECALCULA O SALDO NA HORA DO CLIQUE
   let saldoAtual = 0;
   const snapshotPedidos = await db.collection("pedidos")
     .where("idMotoboy","==",usuarioLogado)
@@ -147,8 +147,17 @@ async function enviarSolicitacao(){
   saldoDisponivelSaque = saldoAtual;
   console.log("Saldo atual calculado na hora do clique: ", saldoDisponivelSaque);
   
-  if(!chavePix || !tipoChavePix || !nomeTitular){
-    alert("⚠️ Preencha TODOS os campos!");
+  // AGORA A VALIDAÇÃO!
+  if(!chavePix){
+    alert("⚠️ Digite a chave PIX!");
+    return;
+  }
+  if(!tipoChavePix){
+    alert("⚠️ Digite o TIPO da chave PIX! Exemplo: CPF");
+    return;
+  }
+  if(!nomeTitular){
+    alert("⚠️ Digite o nome completo do titular!");
     return;
   }
   if(saldoDisponivelSaque <= 0){
