@@ -84,7 +84,7 @@
         <input type="text" id="chavePix" placeholder="Digite a sua chave PIX">
         <input type="text" id="tipoChavePix" placeholder="Tipo da chave: CPF / E‑mail / Telefone / Chave aleatória">
         <textarea id="nomeTitular" placeholder="DIGITE SEU NOME COMPLETO DO TITULAR DA CONTA!"></textarea>
-        <button class="btnSolicitar" onclick="confirmarSaque()">✅ CONFIRMAR SAQUE</button>
+        <button class="btnSolicitar" onclick="enviarSolicitacao()">✅ ENVIAR SOLICITAÇÃO DE SAQUE</button>
       </div>
     </div>
 
@@ -125,10 +125,32 @@ function ordenarLista(pedidosArray){
   })
 }
 
-function confirmarSaque(){
+async function enviarSolicitacao(){
+  const chavePix = document.getElementById("chavePix").value.trim();
+  const tipoChavePix = document.getElementById("tipoChavePix").value.trim();
+  const nomeTitular = document.getElementById("nomeTitular").value.trim();
+  if(!chavePix || !tipoChavePix || !nomeTitular){
+    alert("Preencha todos os campos!");
+    return;
+  }
+  if(saldoDisponivelSaque <=0){
+    alert("Sem saldo para saque!");
+    return;
+  }
+  await db.collection("solicitacoesSaque").add({
+    idMotoboy: usuarioLogado,
+    nomeMotoboy: nomeMotoboy,
+    nomeTitular: nomeTitular,
+    chavePix: chavePix,
+    tipoChavePix: tipoChavePix,
+    valorSolicitado: saldoDisponivelSaque,
+    statusSaque: "pendente",
+    dataSolicitacao: firebase.firestore.FieldValue.serverTimestamp()
+  })
   const caixaStatus = document.getElementById("caixaStatusSaque");
   caixaStatus.className = "avisoVerde";
-  caixaStatus.innerHTML = `<h2>✅ SAQUE EFETUADO COM SUCESSO!</h2><p>Valor sacado: R$ ${saldoDisponivelSaque.toFixed(2).replace(".",",")}</p>`;
+  caixaStatus.innerHTML = `<h2>✅ SAQUE EFETUADO COM SUCESSO!</h2><p>Valor solicitado: R$ ${saldoDisponivelSaque.toFixed(2).replace(".",",")}</p>`;
+  alert("Solicitação enviada para o dono!");
 }
 
 auth.onAuthStateChanged(async(user)=>{
@@ -171,12 +193,7 @@ function trocarAba(nomeAba){
   }
   if(nomeAba === "saque"){
     document.getElementById("areaSaque").classList.remove("oculto");
-    atualizarValorSaque();
   }
-}
-
-function atualizarValorSaque(){
-  document.getElementById("saldoSaque").innerText = "R$ " + saldoDisponivelSaque.toFixed(2).replace(".",",");
 }
 
 function carregarDisponiveis(){
