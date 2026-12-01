@@ -20,7 +20,7 @@
     .pedido p { margin:5px 0; }
     .btnAceitar { width:100%; padding:11px; border:none; border-radius:8px; background:#22c55e; color:white; font-weight:bold; margin-top:8px; }
     .btnEntregue { width:100%; padding:11px; border:none; border-radius:8px; background:#007bff; color:white; font-weight:bold; margin-top:8px; }
-    .btnSolicitar { width:100%; padding:11px; border:none; border-radius:8px; background:#f59e0b; color:white; font-weight:bold; margin-top:8px; }
+    .btnSolicitar { width:100%; padding:15px; border:none; border-radius:8px; background:#f59e0b; color:white; font-weight:bold; margin-top:12px; font-size:16px; }
     .avisoAmarelo { background:#fff3cd; padding:15px; border-radius:10px; text-align:center; font-weight:bold; margin:10px 0; }
     .avisoVerde { background:#d4edda; padding:15px; text-align:center; font-weight:bold; margin:10px 0; }
     .botaoZap { width:100%; padding:13px; border:none; border-radius:8px; background:#25D366; color:white; font-weight:bold; font-size:16px; margin-top:20px; }
@@ -126,7 +126,7 @@ function ordenarLista(pedidosArray){
 }
 
 async function enviarSolicitacao(){
-  console.log("✅ Função enviarSolicitacao foi chamada!");
+  console.log("✅ FUNÇÃO ENVIAR SOLICITAÇÃO FOI CHAMADA!");
   const chavePix = document.getElementById("chavePix").value.trim();
   const tipoChavePix = document.getElementById("tipoChavePix").value.trim();
   const nomeTitular = document.getElementById("nomeTitular").value.trim();
@@ -152,8 +152,8 @@ async function enviarSolicitacao(){
   })
   const caixaStatus = document.getElementById("caixaStatusSaque");
   caixaStatus.className = "avisoVerde";
-  caixaStatus.innerHTML = `<h2>✅ SAQUE EFETUADO COM SUCESSO!</h2><p>Valor solicitado: R$ ${saldoDisponivelSaque.toFixed(2).replace(".",",")}</p>`;
-  alert("✅ Solicitação enviada para o dono!");
+  caixaStatus.innerHTML = `<h2>✅ SAQUE ENVIADO COM SUCESSO!</h2><p>Valor solicitado: R$ ${saldoDisponivelSaque.toFixed(2).replace(".",",")}</p>`;
+  alert("✅ Solicitação enviada para o dono! Vá no painel do dono para visualizar a solicitação!");
 }
 
 auth.onAuthStateChanged(async(user)=>{
