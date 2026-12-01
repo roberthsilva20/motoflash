@@ -130,6 +130,22 @@ async function enviarSolicitacao(){
   const chavePix = document.getElementById("chavePix").value.trim();
   const tipoChavePix = document.getElementById("tipoChavePix").value.trim();
   const nomeTitular = document.getElementById("nomeTitular").value.trim();
+
+  // RECALCULA O SALDO NA HORA DO CLIQUE !!! ESSE ERA O BUG PRINCIPAL
+  let saldoAtual = 0;
+  const snapshotPedidos = await db.collection("pedidos")
+    .where("idMotoboy","==",usuarioLogado)
+    .where("status","==","entregue")
+    .get();
+  snapshotPedidos.forEach(doc=>{
+    const p = doc.data();
+    const valorPedido = Number(p.valorTotal) * (1 - TAXA_DA_EMPRESA);
+    if(p.pagoParaMotoboy === false){
+      saldoAtual += valorPedido;
+    }
+  })
+  saldoDisponivelSaque = saldoAtual;
+  console.log("Saldo atual calculado na hora do clique: ", saldoDisponivelSaque);
   
   if(!chavePix || !tipoChavePix || !nomeTitular){
     alert("⚠️ Preencha TODOS os campos!");
