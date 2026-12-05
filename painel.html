@@ -336,12 +336,25 @@ async function carregarGanhos(){
 }
 
 async function aceitarPedido(idPedido){
-  await db.collection("pedidos").doc(idPedido).update({
-    status: "aceito",
-    idMotoboy: usuarioLogado,
-    motoboyNome: nomeMotoboy
-  })
-  alert("✅ Você aceitou o pedido! Agora faça a entrega!");
+  const refPedido = db.collection("pedidos").doc(idPedido);
+  try{
+    await db.runTransaction(async (transacao)=>{
+      const docPedido = await transacao.get(refPedido);
+      if(!docPedido.exists) throw new Error("Pedido não existe!");
+      const dadosPedido = docPedido.data();
+      if(dadosPedido.status !== "confirmado"){
+        throw new Error("ESSE PEDIDO JÁ FOI ACEITO POR OUTRO MOTOBOY!!!");
+      }
+      transacao.update(refPedido, {
+        status: "aceito",
+        idMotoboy: usuarioLogado,
+        motoboyNome: nomeMotoboy
+      })
+    })
+    alert("✅ Você aceitou o pedido! Agora faça a entrega!");
+  }catch(erro){
+    alert("❌ " + erro.message);
+  }
 }
 
 async function marcarEntregue(idPedido){
