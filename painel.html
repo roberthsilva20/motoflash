@@ -35,11 +35,11 @@
     <h1>🏍️ Painel do Motoboy</h1>
 
     <div class="abas">
-      <button class="aba ativa" onclick="trocarAba('disponiveis')">📋 Disponíveis</button>
-      <button class="aba" onclick="trocarAba('meusAceitos')">✅ Meus Aceitos</button>
-      <button class="aba" onclick="trocarAba('meusEntregues')">🚚 Meus Entregues</button>
-      <button class="aba" onclick="trocarAba('ganhos')">💰 Meus Ganhos</button>
-      <button class="aba" onclick="trocarAba('saque')">💸 SACAR</button>
+      <button class="aba ativa" onclick="trocarAba('disponiveis', this)">📋 Disponíveis</button>
+      <button class="aba" onclick="trocarAba('meusAceitos', this)">✅ Meus Aceitos</button>
+      <button class="aba" onclick="trocarAba('meusEntregues', this)">🚚 Meus Entregues</button>
+      <button class="aba" onclick="trocarAba('ganhos', this)">💰 Meus Ganhos</button>
+      <button class="aba" onclick="trocarAba('saque', this)">💸 SACAR</button>
     </div>
 
     <div id="areaDisponiveis">
@@ -205,9 +205,9 @@ auth.onAuthStateChanged(async(user)=>{
   carregarGanhos();
 })
 
-function trocarAba(nomeAba){
+function trocarAba(nomeAba, botaoClicado){
   document.querySelectorAll(".aba").forEach(botao=>botao.classList.remove("ativa"));
-  event.target.classList.add("ativa");
+  botaoClicado.classList.add("ativa");
   document.getElementById("areaDisponiveis").classList.add("oculto");
   document.getElementById("areaMeusAceitos").classList.add("oculto");
   document.getElementById("areaMeusEntregues").classList.add("oculto");
