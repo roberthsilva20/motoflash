@@ -249,7 +249,8 @@ function carregarDisponiveis(){
         <div class="pedido">
           <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
           <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
-          <p><strong>📍 Endereço Entrega:</strong> ${p.enderecoDestino || "Não informado"}</p>
+          <p><strong>🏠 SAÍDA (Restaurante):</strong> ${p.saida || "Sem endereço de saída"}</p>
+          <p><strong>📍 DESTINO (Entrega):</strong> ${p.enderecoDestino || "Não informado"}</p>
           <p><strong>💸 Valor para motoboy:</strong> R$ ${valorReceber.toFixed(2).replace(".",",")}</p>
           <button class="btnAceitar" onclick="aceitarPedido('${item.id}')">✅ ACEITAR PEDIDO</button>
         </div>
@@ -275,7 +276,8 @@ function carregarMeusAceitos(){
         <div class="pedido">
           <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
           <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
-          <p><strong>📍 Endereço Entrega:</strong> ${p.enderecoDestino || "Não informado"}</p>
+          <p><strong>🏠 SAÍDA (Restaurante):</strong> ${p.saida || "Sem endereço de saída"}</p>
+          <p><strong>📍 DESTINO (Entrega):</strong> ${p.enderecoDestino || "Não informado"}</p>
           <p><strong>💸 Valor para motoboy:</strong> R$ ${valorReceber.toFixed(2).replace(".",",")}</p>
           <button class="btnEntregue" onclick="marcarEntregue('${item.id}')">🚚 MARCAR COMO ENTREGUE</button>
         </div>
@@ -302,7 +304,8 @@ function carregarMeusEntregues(){
           <p>✅ ENTREGUE!</p>
           <p><strong>📅 Data e Hora:</strong> ${formatarDataHora(p.dataCriacao)}</p>
           <p><strong>🍽️ Restaurante:</strong> ${p.restauranteNome || "Não informado"}</p>
-          <p><strong>📍 Endereço Entrega:</strong> ${p.enderecoDestino || "Não informado"}</p>
+          <p><strong>🏠 SAÍDA (Restaurante):</strong> ${p.saida || "Sem endereço de saída"}</p>
+          <p><strong>📍 DESTINO (Entrega):</strong> ${p.enderecoDestino || "Não informado"}</p>
           <p><strong>💸 Valor do pedido:</strong> R$ ${valorReceber.toFixed(2).replace(".",",")}</p>
         </div>
       `;
