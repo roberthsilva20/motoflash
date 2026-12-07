@@ -40,7 +40,6 @@
   <div class="card">
     <h2>📦 Novo Pedido de Entrega</h2>
     <div class="avisoPix">
-      <p><strong>⚠️ Valor mínimo da entrega: R$ 7,00</strong></p>
       <p><strong>💳 Chave PIX para pagamento:</strong> 35377564000122</p>
       <button class="botaoCopiar" onclick="copiarPix()">Copiar</button>
     </div>
@@ -143,8 +142,8 @@
       const valorTotal = Number(valorDigitado);
       const enderecoDestino = document.getElementById("enderecoDestino").value.trim();
       const observacao = document.getElementById("observacao").value.trim();
-      if(valorTotal < 7){
-        alert("Valor mínimo é R$7,00!");
+      if(!valorTotal || valorTotal <= 0){
+        alert("Informe um valor válido!");
         return;
       }
       if(!enderecoDestino){
